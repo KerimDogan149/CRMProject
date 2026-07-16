@@ -16,10 +16,19 @@ namespace CRMProject.Controllers
             _repository = repository;
         }
 
-        public async Task<IActionResult> Index()
+        public async Task<IActionResult> Index(int page = 1)
         {
-            var list = await _repository.GetAllAsync();
-            return View(list);
+            int pageSize = 50;
+            var list = (await _repository.GetAllAsync()).OrderByDescending(x => x.Id).ToList();
+            
+            int totalCount = list.Count;
+            var pagedList = list.Skip((page - 1) * pageSize).Take(pageSize).ToList();
+            
+            ViewBag.TotalCount = totalCount;
+            ViewBag.CurrentPage = page;
+            ViewBag.TotalPages = (int)Math.Ceiling(totalCount / (double)pageSize);
+
+            return View(pagedList);
         }
 
         public IActionResult Create()

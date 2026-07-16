@@ -203,35 +203,33 @@ namespace CRMProject.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
-                    b.Property<DateTime>("CreatedAt")
+                    b.Property<string>("AppUserId")
+                        .IsRequired()
                         .HasColumnType("TEXT");
 
-                    b.Property<string>("CustomAddress")
+                    b.Property<DateTime>("CreatedAt")
                         .HasColumnType("TEXT");
 
                     b.Property<int>("CustomerId")
                         .HasColumnType("INTEGER");
 
-                    b.Property<double?>("Latitude")
-                        .HasColumnType("REAL");
-
-                    b.Property<double?>("Longitude")
-                        .HasColumnType("REAL");
-
-                    b.Property<string>("Market")
-                        .HasColumnType("TEXT");
-
                     b.Property<string>("Note")
                         .HasColumnType("TEXT");
 
-                    b.Property<string>("PhotoPath")
+                    b.Property<string>("OtherAddress")
                         .HasColumnType("TEXT");
 
-                    b.Property<string>("SalesmanTruck")
+                    b.Property<string>("OtherCity")
                         .HasColumnType("TEXT");
 
-                    b.Property<string>("TerminBy")
+                    b.Property<string>("OtherState")
                         .HasColumnType("TEXT");
+
+                    b.Property<string>("OtherZipCode")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("SalesmanTruckId")
+                        .HasColumnType("INTEGER");
 
                     b.Property<DateTime>("TerminDate")
                         .HasColumnType("TEXT");
@@ -239,12 +237,19 @@ namespace CRMProject.Migrations
                     b.Property<TimeSpan>("TerminTime")
                         .HasColumnType("TEXT");
 
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
                     b.Property<bool>("UseAccountLocation")
                         .HasColumnType("INTEGER");
 
                     b.HasKey("Id");
 
+                    b.HasIndex("AppUserId");
+
                     b.HasIndex("CustomerId");
+
+                    b.HasIndex("SalesmanTruckId");
 
                     b.ToTable("Termins");
                 });
@@ -289,13 +294,27 @@ namespace CRMProject.Migrations
 
             modelBuilder.Entity("CRMProject.Models.Termin", b =>
                 {
+                    b.HasOne("CRMProject.Models.AppUser", "AppUser")
+                        .WithMany()
+                        .HasForeignKey("AppUserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
                     b.HasOne("CRMProject.Models.Customer", "Customer")
                         .WithMany("Termins")
                         .HasForeignKey("CustomerId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("CRMProject.Models.SalesmanTruck", "SalesmanTruck")
+                        .WithMany()
+                        .HasForeignKey("SalesmanTruckId");
+
+                    b.Navigation("AppUser");
+
                     b.Navigation("Customer");
+
+                    b.Navigation("SalesmanTruck");
                 });
 
             modelBuilder.Entity("CRMProject.Models.Customer", b =>

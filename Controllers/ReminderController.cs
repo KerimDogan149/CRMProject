@@ -23,7 +23,7 @@ namespace CRMProject.Controllers
         }
 
         [HttpGet]
-        public async Task<IActionResult> Index(DateTime? startDate, DateTime? endDate, bool myRemindersOnly = false)
+        public async Task<IActionResult> Index(DateTime? startDate, DateTime? endDate, bool myRemindersOnly = false, int page = 1)
         {
             var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
             
@@ -44,12 +44,19 @@ namespace CRMProject.Controllers
             var remindersList = await query.ToListAsync();
             var reminders = remindersList.OrderBy(r => r.CallDate).ThenBy(r => r.CallTime).ToList();
             
+            int pageSize = 50;
+            int totalCount = reminders.Count;
+            var pagedReminders = reminders.Skip((page - 1) * pageSize).Take(pageSize).ToList();
+            
             ViewBag.StartDate = startDate?.ToString("yyyy-MM-dd");
             ViewBag.EndDate = endDate?.ToString("yyyy-MM-dd");
             ViewBag.MyRemindersOnly = myRemindersOnly;
             ViewBag.CurrentUserId = userId;
+            ViewBag.TotalCount = totalCount;
+            ViewBag.CurrentPage = page;
+            ViewBag.TotalPages = (int)Math.Ceiling(totalCount / (double)pageSize);
 
-            return View(reminders);
+            return View(pagedReminders);
         }
 
         [HttpPost]

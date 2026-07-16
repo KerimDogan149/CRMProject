@@ -1,0 +1,225 @@
+@model CRMProject.Models.Termin
+@{
+    ViewData["Title"] = "Termin Düzenle";
+    var customerName = ViewBag.CustomerName as string;
+    var trucks = ViewBag.Trucks as List<CRMProject.Models.SalesmanTruck>;
+}
+
+<div class="container mt-4 mb-5">
+    <div class="card shadow-lg border-0 rounded-4" style="background-color: #0b343d; max-width: 800px; margin: 0 auto;">
+        <div class="card-header border-bottom-0 text-white p-4" style="background-color: rgba(34, 211, 238, 0.1); border-top-left-radius: 1rem; border-top-right-radius: 1rem;">
+            <h3 class="mb-0 fw-bold"><i class="bi bi-pencil-square text-info me-2"></i>Termin (Ziyaret) Düzenle</h3>
+            <p class="text-white-50 mb-0 mt-2 small">Müşteri: <strong class="text-white">@customerName</strong></p>
+        </div>
+        <div class="card-body p-4 p-md-5">
+            <form asp-action="Edit" method="post">
+                <input type="hidden" asp-for="Id" />
+                <input type="hidden" asp-for="CustomerId" />
+                <input type="hidden" asp-for="AppUserId" />
+                <input type="hidden" asp-for="CreatedAt" />
+
+                <!-- Meeting Point Seçimi -->
+                <div class="mb-4 p-3 rounded-3" style="background-color: rgba(0,0,0,0.15);">
+                    <h5 class="text-info fw-bold mb-3">Toplantı Noktası (Meeting Point)</h5>
+                    
+                    <div class="d-flex gap-4 mb-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" asp-for="UseAccountLocation" value="true" id="radioAccountLocation" onchange="toggleLocationFields()">
+                            <label class="form-check-label text-white fw-bold" for="radioAccountLocation">
+                                Müşterinin Kayıtlı Adresi
+                            </label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" asp-for="UseAccountLocation" value="false" id="radioOtherLocation" onchange="toggleLocationFields()">
+                            <label class="form-check-label text-white fw-bold" for="radioOtherLocation">
+                                Başka Bir Adres (Other)
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Müşteri Adresi Gösterimi -->
+                    <div id="accountLocationDiv" class="mb-3">
+                        <p class="text-white-50 small mb-1">Mevcut Adres (Düzenlerseniz müşterinin kalıcı adresi de güncellenir):</p>
+                        <div class="row g-2">
+                            <div class="col-12">
+                                <label class="form-label text-white-50 small mb-0 mt-1">Adres (Sokak / Mahalle / Cadde)</label>
+                                <input type="text" name="customerAddress" id="customerAddressInput" class="form-control bg-dark text-white border-info" value="@ViewBag.CustAddr" oninput="updateMapDebounced()">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label text-white-50 small mb-0 mt-1">Şehir</label>
+                                <input type="text" name="customerCity" id="customerCityInput" class="form-control bg-dark text-white border-info" value="@ViewBag.CustCity" oninput="updateMapDebounced()">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label text-white-50 small mb-0 mt-1">Eyalet</label>
+                                <input type="text" name="customerState" id="customerStateInput" class="form-control bg-dark text-white border-info" value="@ViewBag.CustState" oninput="updateMapDebounced()">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label text-white-50 small mb-0 mt-1">Posta Kodu</label>
+                                <input type="text" name="customerZip" id="customerZipInput" class="form-control bg-dark text-white border-info" value="@ViewBag.CustZip" oninput="updateMapDebounced()">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Özel Adres Girişi -->
+                    <div id="otherLocationDiv" class="mb-3" style="display:none;">
+                        <p class="text-white-50 small mb-1">Yeni Adres Bilgilerini Giriniz (Sadece bu termin için geçerlidir):</p>
+                        <div class="row g-2">
+                            <div class="col-12">
+                                <label asp-for="OtherAddress" class="form-label text-white-50 small mb-0 mt-1">Adres (Sokak / Mahalle / Cadde)</label>
+                                <input asp-for="OtherAddress" id="customAddressInput" class="form-control bg-dark text-white border-secondary" oninput="updateMapDebounced()">
+                            </div>
+                            <div class="col-md-4">
+                                <label asp-for="OtherCity" class="form-label text-white-50 small mb-0 mt-1">Şehir</label>
+                                <input asp-for="OtherCity" id="customCityInput" class="form-control bg-dark text-white border-secondary" oninput="updateMapDebounced()">
+                            </div>
+                            <div class="col-md-4">
+                                <label asp-for="OtherState" class="form-label text-white-50 small mb-0 mt-1">Eyalet</label>
+                                <input asp-for="OtherState" id="customStateInput" class="form-control bg-dark text-white border-secondary" oninput="updateMapDebounced()">
+                            </div>
+                            <div class="col-md-4">
+                                <label asp-for="OtherZipCode" class="form-label text-white-50 small mb-0 mt-1">Posta Kodu</label>
+                                <input asp-for="OtherZipCode" id="customZipInput" class="form-control bg-dark text-white border-secondary" oninput="updateMapDebounced()">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Google Maps Iframe -->
+                    <div class="mt-3">
+                        <p class="text-info small fw-bold mb-2"><i class="bi bi-map"></i> Harita Görünümü</p>
+                        <div class="ratio ratio-21x9 rounded overflow-hidden shadow-sm" style="background-color: #e5e5e5; border: 1px solid rgba(255,255,255,0.1);">
+                            <iframe id="mapIframe" width="100%" height="100%" style="border:0;" allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row mb-4">
+                    <div class="col-md-6 mb-3 mb-md-0">
+                        <label asp-for="TerminDate" class="form-label text-white-50 fw-bold small">Ziyaret Tarihi (Date)</label>
+                        <input asp-for="TerminDate" type="date" id="terminDateInput" class="form-control form-control-lg bg-dark text-white border-secondary" min="@DateTime.Now.ToString("yyyy-MM-dd")" required onchange="validateTime()" />
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="TerminTime" class="form-label text-white-50 fw-bold small">Ziyaret Saati (Time)</label>
+                        <input asp-for="TerminTime" type="time" id="terminTimeInput" class="form-control form-control-lg bg-dark text-white border-secondary" required onchange="validateTime()" />
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <label asp-for="SalesmanTruckId" class="form-label text-white-50 fw-bold small">Satış/Dağıtım Ekibi (Salesman Truck)</label>
+                    <select asp-for="SalesmanTruckId" class="form-select form-select-lg bg-dark text-white border-secondary">
+                        <option value="">-- Lütfen Seçiniz --</option>
+                        @if(trucks != null)
+                        {
+                            foreach(var truck in trucks)
+                            {
+                                <option value="@truck.Id">@truck.FirstName @truck.LastName</option>
+                            }
+                        }
+                    </select>
+                </div>
+
+                <div class="mb-4">
+                    <label asp-for="Note" class="form-label text-white-50 fw-bold small">Ziyaret Notları (Notes)</label>
+                    <textarea asp-for="Note" class="form-control bg-dark text-white border-secondary" rows="3" placeholder="Ziyaret ile ilgili ek notlar..."></textarea>
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center mt-5 pt-3 border-top border-secondary border-opacity-50">
+                    <a asp-controller="Customer" asp-action="Details" asp-route-id="@Model.CustomerId" class="btn btn-outline-light rounded-pill px-4">
+                        <i class="bi bi-arrow-left me-2"></i>Geri Dön
+                    </a>
+                    <button type="submit" class="btn btn-warning rounded-pill px-5 fw-bold shadow text-dark">
+                        <i class="bi bi-save me-2"></i>Değişiklikleri Kaydet
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        let mapTimeout = null;
+
+        function toggleLocationFields() {
+            var isAccount = document.getElementById('radioAccountLocation').checked;
+            
+            document.getElementById('accountLocationDiv').style.display = isAccount ? 'block' : 'none';
+            document.getElementById('otherLocationDiv').style.display = isAccount ? 'none' : 'block';
+
+            updateMapImmediately();
+        }
+
+        function updateMapImmediately() {
+            var isAccount = document.getElementById('radioAccountLocation').checked;
+            let query = "";
+
+            if (isAccount) {
+                const addr = document.getElementById('customerAddressInput').value || "";
+                const city = document.getElementById('customerCityInput').value || "";
+                const state = document.getElementById('customerStateInput').value || "";
+                const zip = document.getElementById('customerZipInput').value || "";
+                query = `${addr} ${city} ${state} ${zip}`.trim();
+            } else {
+                const addr = document.getElementById('customAddressInput').value || "";
+                const city = document.getElementById('customCityInput').value || "";
+                const state = document.getElementById('customStateInput').value || "";
+                const zip = document.getElementById('customZipInput').value || "";
+                query = `${addr} ${city} ${state} ${zip}`.trim();
+            }
+
+            setMapUrl(query);
+        }
+
+        function updateMapDebounced() {
+            clearTimeout(mapTimeout);
+            mapTimeout = setTimeout(function() {
+                updateMapImmediately();
+            }, 800);
+        }
+
+        function setMapUrl(address) {
+            const iframe = document.getElementById('mapIframe');
+            if (address && address.trim() !== "") {
+                const encodedAddress = encodeURIComponent(address);
+                iframe.src = "https://www.google.com/maps?q=" + encodedAddress + "&output=embed";
+            } else {
+                iframe.src = "";
+            }
+        }
+
+        document.addEventListener("DOMContentLoaded", function() {
+            toggleLocationFields();
+            validateTime();
+        });
+
+        function validateTime() {
+            const dateInput = document.getElementById("terminDateInput");
+            const timeInput = document.getElementById("terminTimeInput");
+            
+            if (!dateInput.value || !timeInput.value) return;
+
+            const selectedDate = new Date(dateInput.value);
+            const today = new Date();
+            
+            if (selectedDate.setHours(0,0,0,0) === today.setHours(0,0,0,0)) {
+                const now = new Date();
+                const currentHours = now.getHours().toString().padStart(2, '0');
+                const currentMinutes = now.getMinutes().toString().padStart(2, '0');
+                const currentTime = `${currentHours}:${currentMinutes}`;
+                
+                timeInput.min = currentTime;
+                
+                if (timeInput.value < currentTime) {
+                    timeInput.value = currentTime;
+                    timeInput.setCustomValidity("Bugün için geçmiş bir saat seçemezsiniz.");
+                    timeInput.reportValidity();
+                } else {
+                    timeInput.setCustomValidity("");
+                }
+            } else {
+                timeInput.min = "";
+                timeInput.setCustomValidity("");
+            }
+        }
+    </script>
+}

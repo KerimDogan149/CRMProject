@@ -1,20 +1,21 @@
 using System;
+using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 
 namespace CRMProject.Models
 {
-    public class Termin
+    public class Termin : IValidatableObject
     {
         [Key]
         public int Id { get; set; }
 
-        public string? Market { get; set; }
-        
         // Harita ve Konum bilgileri
-        public bool UseAccountLocation { get; set; } // True = Müşteri Adresi, False = Other Location
-        public string? CustomAddress { get; set; } // Other location seçilirse
-        public double? Latitude { get; set; } // Harita Enlem
-        public double? Longitude { get; set; } // Harita Boylam
+        public bool UseAccountLocation { get; set; } = true; // True = Müşteri Adresi, False = Other Location
+        
+        public string? OtherAddress { get; set; } // Other location seçilirse
+        public string? OtherCity { get; set; }
+        public string? OtherState { get; set; }
+        public string? OtherZipCode { get; set; }
         
         [Required]
         public DateTime TerminDate { get; set; }
@@ -23,15 +24,31 @@ namespace CRMProject.Models
         public TimeSpan TerminTime { get; set; }
         
         public string? Note { get; set; }
-        public string? SalesmanTruck { get; set; }
-        public string? TerminBy { get; set; } // Örn: BerkanUnal
         
-        public string? PhotoPath { get; set; }
+        // İlişkiler
+        public int? SalesmanTruckId { get; set; }
+        public SalesmanTruck? SalesmanTruck { get; set; }
+        
+        public string AppUserId { get; set; } // Oluşturan kişi
+        public AppUser AppUser { get; set; }
 
         public DateTime CreatedAt { get; set; } = DateTime.Now;
+        public DateTime? UpdatedAt { get; set; }
 
         // Hangi müşterinin termini?
         public int CustomerId { get; set; }
         public Customer Customer { get; set; }
+
+        public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+        {
+            // Seçilen tarih ve saati birleştir
+            var terminDateTime = TerminDate.Date.Add(TerminTime);
+            
+            // Şu anki zamandan (5 dakikalık tolerans ile) eski mi kontrol et
+            if (terminDateTime < DateTime.Now.AddMinutes(-5))
+            {
+                yield return new ValidationResult("Ziyaret tarihi ve saati şu anki zamandan önce olamaz.", new[] { nameof(TerminDate), nameof(TerminTime) });
+            }
+        }
     }
 }

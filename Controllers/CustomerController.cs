@@ -42,7 +42,7 @@ namespace CRMProject.Controllers
 
         public async Task<IActionResult> Details(int id)
         {
-            var customer = await _customerRepository.GetFirstOrDefaultAsync(c => c.Id == id, "Notes.AppUser,Reminders.AppUser,Termins");
+            var customer = await _customerRepository.GetFirstOrDefaultAsync(c => c.Id == id, "Notes.AppUser,Reminders.AppUser,Termins.AppUser,Termins.SalesmanTruck");
             if (customer == null) return NotFound();
 
             var query = _customerRepository.GetQueryable();

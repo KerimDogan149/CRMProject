@@ -2,6 +2,8 @@
 @{
     ViewData["Title"] = "Tüm Hatırlatıcılar";
     var currentUserId = ViewBag.CurrentUserId as string;
+    int currentPage = ViewBag.CurrentPage ?? 1;
+    int totalPages = ViewBag.TotalPages ?? 1;
 }
 
 <div class="container mt-4 mb-5">
@@ -34,6 +36,53 @@
             </form>
         </div>
     </div>
+
+    <!-- Sayfalama (Pagination) -->
+    @if(totalPages > 1)
+    {
+        <div class="d-flex justify-content-between align-items-center mb-3 bg-dark bg-opacity-25 p-2 rounded-pill border border-info border-opacity-25 shadow-sm">
+            <div class="text-info fw-bold small ms-3">
+                Sayfa @currentPage / @totalPages
+            </div>
+            
+            <form asp-action="Index" method="get" class="d-flex align-items-center me-1">
+                <input type="hidden" name="startDate" value="@ViewBag.StartDate" />
+                <input type="hidden" name="endDate" value="@ViewBag.EndDate" />
+                <input type="hidden" name="myRemindersOnly" value="@(ViewBag.MyRemindersOnly.ToString().ToLower())" />
+                
+                @if(currentPage > 1)
+                {
+                    <a asp-action="Index" asp-route-page="@(currentPage - 1)" asp-route-startDate="@ViewBag.StartDate" asp-route-endDate="@ViewBag.EndDate" asp-route-myRemindersOnly="@ViewBag.MyRemindersOnly" class="btn btn-sm btn-info text-dark rounded-start-pill px-3 fw-bold" title="Önceki Sayfa">
+                        <i class="bi bi-chevron-left"></i>
+                    </a>
+                }
+                else
+                {
+                    <button type="button" class="btn btn-sm btn-secondary opacity-50 rounded-start-pill px-3" disabled>
+                        <i class="bi bi-chevron-left"></i>
+                    </button>
+                }
+
+                <input type="number" name="page" class="form-control form-control-sm text-center border-info border-start-0 border-end-0 rounded-0 shadow-none fw-bold" 
+                       style="width: 60px; background-color: #0b343d; color: white;" 
+                       value="@currentPage" min="1" max="@totalPages" title="Sayfa numarası yazıp Enter'a basın" />
+                <button type="submit" class="d-none">Git</button>
+
+                @if(currentPage < totalPages)
+                {
+                    <a asp-action="Index" asp-route-page="@(currentPage + 1)" asp-route-startDate="@ViewBag.StartDate" asp-route-endDate="@ViewBag.EndDate" asp-route-myRemindersOnly="@ViewBag.MyRemindersOnly" class="btn btn-sm btn-info text-dark rounded-end-pill px-3 fw-bold" title="Sonraki Sayfa">
+                        <i class="bi bi-chevron-right"></i>
+                    </a>
+                }
+                else
+                {
+                    <button type="button" class="btn btn-sm btn-secondary opacity-50 rounded-end-pill px-3" disabled>
+                        <i class="bi bi-chevron-right"></i>
+                    </button>
+                }
+            </form>
+        </div>
+    }
 
     <!-- Liste Alanı -->
     <div class="card shadow-sm" style="background-color: #164e58;">
