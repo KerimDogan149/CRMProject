@@ -1,0 +1,191 @@
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
+using CRMProject.Repositories;
+using CRMProject.Models;
+using System.Security.Claims;
+using System.Threading.Tasks;
+using System;
+using System.Linq;
+using Microsoft.EntityFrameworkCore;
+
+namespace CRMProject.Controllers
+{
+    [Authorize]
+    public class ReminderController : Controller
+    {
+        private readonly IRepository<Reminder> _reminderRepository;
+        private readonly IRepository<Customer> _customerRepository;
+
+        public ReminderController(IRepository<Reminder> reminderRepository, IRepository<Customer> customerRepository)
+        {
+            _reminderRepository = reminderRepository;
+            _customerRepository = customerRepository;
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> Index(DateTime? startDate, DateTime? endDate, bool myRemindersOnly = false)
+        {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            
+            var query = _reminderRepository.GetQueryable()
+                            .Include(r => r.Customer)
+                            .Include(r => r.AppUser)
+                            .AsQueryable();
+
+            if (myRemindersOnly)
+                query = query.Where(r => r.AppUserId == userId);
+                
+            if (startDate.HasValue)
+                query = query.Where(r => r.CallDate >= startDate.Value.Date);
+                
+            if (endDate.HasValue)
+                query = query.Where(r => r.CallDate <= endDate.Value.Date);
+
+            var remindersList = await query.ToListAsync();
+            var reminders = remindersList.OrderBy(r => r.CallDate).ThenBy(r => r.CallTime).ToList();
+            
+            ViewBag.StartDate = startDate?.ToString("yyyy-MM-dd");
+            ViewBag.EndDate = endDate?.ToString("yyyy-MM-dd");
+            ViewBag.MyRemindersOnly = myRemindersOnly;
+            ViewBag.CurrentUserId = userId;
+
+            return View(reminders);
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> ToggleNotification(int id)
+        {
+            var reminder = await _reminderRepository.GetFirstOrDefaultAsync(r => r.Id == id);
+            if (reminder == null) return NotFound();
+
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (reminder.AppUserId != userId) return Forbid(); // Sadece oluşturan değiştirebilir
+
+            reminder.IsNotificationEnabled = !reminder.IsNotificationEnabled;
+            await _reminderRepository.SaveAsync();
+
+            return Json(new { success = true, isEnabled = reminder.IsNotificationEnabled });
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> GetActiveNotifications()
+        {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            var today = DateTime.Today;
+
+            var query = _reminderRepository.GetQueryable()
+                            .Include(r => r.Customer)
+                            .Where(r => r.AppUserId == userId && 
+                                        r.IsNotificationEnabled == true && 
+                                        r.Status != "Completed" && 
+                                        r.CallDate == today);
+
+            var notificationsData = await query.ToListAsync();
+            
+            var notifications = notificationsData.OrderBy(r => r.CallTime).Select(r => new {
+                id = r.Id,
+                customerId = r.CustomerId,
+                customerName = r.Customer.FirstName + " " + r.Customer.LastName,
+                time = r.CallTime.ToString(@"hh\:mm"),
+                note = r.Note
+            }).ToList();
+
+            return Json(notifications);
+        }
+        public async Task<IActionResult> Create(int customerId)
+        {
+            var customer = await _customerRepository.GetFirstOrDefaultAsync(c => c.Id == customerId);
+            if (customer == null) return NotFound();
+
+            ViewBag.CustomerName = $"{customer.FirstName} {customer.LastName} - {customer.Company}";
+            
+            var model = new Reminder
+            {
+                CustomerId = customerId,
+                CallDate = DateTime.Today,
+                CallTime = DateTime.Now.TimeOfDay
+            };
+            
+            return View(model);
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> Create(Reminder model)
+        {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            model.AppUserId = userId!;
+            model.CreatedAt = DateTime.Now;
+
+            // Remove AppUser and Customer validation errors since they are navigation properties
+            ModelState.Remove("AppUser");
+            ModelState.Remove("Customer");
+            ModelState.Remove("AppUserId");
+
+            if (ModelState.IsValid)
+            {
+                await _reminderRepository.AddAsync(model);
+                await _reminderRepository.SaveAsync();
+                return RedirectToAction("Details", "Customer", new { id = model.CustomerId });
+            }
+
+            var customer = await _customerRepository.GetFirstOrDefaultAsync(c => c.Id == model.CustomerId);
+            ViewBag.CustomerName = customer != null ? $"{customer.FirstName} {customer.LastName} - {customer.Company}" : "";
+            
+            return View(model);
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> Edit(int id)
+        {
+            var reminder = await _reminderRepository.GetFirstOrDefaultAsync(r => r.Id == id, "Customer");
+            if (reminder == null) return NotFound();
+
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (reminder.AppUserId != userId) 
+                return RedirectToAction("Details", "Customer", new { id = reminder.CustomerId }); // Sadece oluşturan kişi düzenleyebilir
+
+            ViewBag.CustomerName = $"{reminder.Customer.FirstName} {reminder.Customer.LastName} - {reminder.Customer.Company}";
+            
+            return View(reminder);
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> Edit(Reminder model)
+        {
+            var reminder = await _reminderRepository.GetFirstOrDefaultAsync(r => r.Id == model.Id);
+            if (reminder == null) return NotFound();
+
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (reminder.AppUserId != userId) 
+                return RedirectToAction("Details", "Customer", new { id = reminder.CustomerId });
+
+            reminder.CallDate = model.CallDate;
+            reminder.CallTime = model.CallTime;
+            reminder.Note = model.Note;
+            reminder.Status = model.Status;
+            reminder.UpdatedAt = DateTime.Now;
+
+            await _reminderRepository.SaveAsync();
+
+            return RedirectToAction("Details", "Customer", new { id = reminder.CustomerId });
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> Delete(int id)
+        {
+            var reminder = await _reminderRepository.GetFirstOrDefaultAsync(r => r.Id == id);
+            if (reminder == null) return NotFound();
+
+            var customerId = reminder.CustomerId;
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            
+            if (reminder.AppUserId == userId)
+            {
+                _reminderRepository.Remove(reminder);
+                await _reminderRepository.SaveAsync();
+            }
+
+            return RedirectToAction("Details", "Customer", new { id = customerId });
+        }
+    }
+}

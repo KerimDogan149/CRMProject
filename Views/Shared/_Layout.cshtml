@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - CRM Yönetim</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0d3b44; /* Dark Teal Theme */
+            color: #e2e8f0;
+        }
+        
+        .navbar-premium {
+            background: rgba(11, 52, 61, 0.95);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid rgba(34, 211, 238, 0.1);
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.2);
+            z-index: 1030;
+            position: relative;
+        }
+        .navbar-brand {
+            font-weight: 700;
+            color: #22d3ee !important; /* Cyan */
+            letter-spacing: -0.5px;
+        }
+        .nav-link {
+            font-weight: 500;
+            color: #cbd5e1 !important;
+            transition: all 0.2s;
+        }
+        .nav-link:hover {
+            color: #22d3ee !important;
+        }
+        
+        /* Genel Card Tasarımları için Override */
+        .card {
+            background-color: #164e58;
+            border: 1px solid rgba(255,255,255,0.05);
+            border-radius: 12px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.15);
+            color: #e2e8f0;
+        }
+        .card-header, .card-footer {
+            background-color: #0b343d;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+        
+        /* Tablo Tasarımları */
+        .table {
+            color: #e2e8f0;
+        }
+        .table-light {
+            background-color: #0b343d;
+            color: #22d3ee;
+        }
+        .table-hover tbody tr:hover {
+            background-color: rgba(255,255,255,0.05);
+            color: #fff;
+        }
+        td, th {
+            border-color: rgba(255,255,255,0.05);
+        }
+
+        .text-dark {
+            color: #f8fafc !important; /* Override text-dark class for dark theme */
+        }
+        
+        .badge {
+            font-weight: 500;
+            padding: 0.5em 0.8em;
+            border-radius: 6px;
+        }
+        
+        .btn-primary, .btn-success {
+            background: #22d3ee;
+            color: #0f172a;
+            border: none;
+            font-weight: 600;
+        }
+        .btn-primary:hover, .btn-success:hover {
+            background: #06b6d4;
+            color: #0f172a;
+        }
+        
+        .btn-outline-info {
+            color: #22d3ee;
+            border-color: #22d3ee;
+        }
+        .btn-outline-info:hover {
+            background-color: #22d3ee;
+            color: #0f172a;
+        }
+
+        /* Form elemanları için koyu tema override */
+        .form-control, .form-select {
+            background-color: #0b343d;
+            border: 1px solid rgba(255,255,255,0.1);
+            color: #e2e8f0;
+        }
+        .form-control:focus, .form-select:focus {
+            background-color: #164e58;
+            border-color: #22d3ee;
+            color: #fff;
+            box-shadow: 0 0 0 0.25rem rgba(34, 211, 238, 0.25);
+        }
+        
+        @@keyframes pulse-bell {
+            0% { transform: scale(1) rotate(0deg); }
+            25% { transform: scale(1.1) rotate(-10deg); }
+            50% { transform: scale(1.1) rotate(10deg); color: #f59e0b; }
+            75% { transform: scale(1.1) rotate(-10deg); }
+            100% { transform: scale(1) rotate(0deg); }
+        }
+        .bell-active {
+            animation: pulse-bell 2s infinite;
+            color: #f59e0b !important;
+        }
+        .notification-dropdown {
+            min-width: 320px;
+            background-color: #164e58;
+            border: 1px solid rgba(34, 211, 238, 0.2);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+            padding: 0;
+            max-height: 400px;
+            overflow-y: auto;
+            z-index: 1050;
+        }
+        .notification-item {
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            padding: 12px 15px;
+            color: #e2e8f0;
+            display: block;
+            text-decoration: none;
+            transition: background 0.2s;
+        }
+        .notification-item:hover {
+            background-color: rgba(34, 211, 238, 0.1);
+            color: #fff;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-premium mb-4 py-3">
+            <div class="container">
+                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">
+                    <i class="bi bi-hexagon-fill me-2"></i> CRM Yönetim
+                </a>
+                <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
+                        aria-expanded="false" aria-label="Toggle navigation">
+                    <i class="bi bi-list text-info fs-2"></i>
+                </button>
+                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
+                    <ul class="navbar-nav flex-grow-1 ms-4">
+                        @if (User.Identity != null && User.Identity.IsAuthenticated)
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link px-3" asp-area="" asp-controller="Customer" asp-action="Index">
+                                    <i class="bi bi-people me-1"></i> Müşteriler
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link px-3" asp-area="" asp-controller="SalesmanTruck" asp-action="Index">
+                                    <i class="bi bi-truck me-1"></i> Salesman Trucks
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link px-3" asp-area="" asp-controller="Reminder" asp-action="Index">
+                                    <i class="bi bi-calendar-check me-1"></i> Reminders
+                                </a>
+                            </li>
+                            @if (User.IsInRole("Admin"))
+                            {
+                                <li class="nav-item">
+                                    <a class="nav-link px-3" asp-area="" asp-controller="User" asp-action="Index">
+                                        <i class="bi bi-person-gear me-1"></i> Kullanıcı Yönetimi
+                                    </a>
+                                </li>
+                            }
+                        }
+                    </ul>
+                    <ul class="navbar-nav align-items-center">
+                        @if (User.Identity != null && User.Identity.IsAuthenticated)
+                        {
+                            <!-- Bildirim Zili -->
+                            <li class="nav-item dropdown me-3">
+                                <a class="nav-link dropdown-toggle position-relative" href="#" id="notificationDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false" style="padding-top: 10px;">
+                                    <i class="bi bi-bell-fill fs-5" id="navBellIcon" style="color: #64748b;"></i>
+                                    <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger d-none" id="navBellCount" style="font-size: 0.6rem; transform: translate(-30%, 40%)!important;">
+                                        0
+                                    </span>
+                                </a>
+                                <div class="dropdown-menu dropdown-menu-end notification-dropdown" aria-labelledby="notificationDropdown" id="notificationList">
+                                    <div class="px-3 py-2 border-bottom fw-bold text-info" style="background-color: #0b343d;">
+                                        Bugünün Hatırlatıcıları
+                                    </div>
+                                    <div id="notificationItemsContainer">
+                                        <!-- JS ile dolacak -->
+                                        <div class="text-center py-3 text-white-50 small">Yükleniyor...</div>
+                                    </div>
+                                    <div class="px-3 py-2 text-center" style="background-color: #0b343d;">
+                                        <a asp-controller="Reminder" asp-action="Index" class="small text-info text-decoration-none">Tümüne Git</a>
+                                    </div>
+                                </div>
+                            </li>
+                            
+                            <li class="nav-item me-3 d-flex align-items-center">
+                                <span class="text-light opacity-75 small">Hoş geldin, <strong class="text-info">@User.Identity.Name</strong></span>
+                            </li>
+                            <li class="nav-item">
+                                <a class="btn btn-outline-danger btn-sm rounded-pill px-3" asp-controller="Auth" asp-action="Logout">Çıkış Yap</a>
+                            </li>
+                        }
+                        else
+                        {
+                            <li class="nav-item">
+                                <a class="btn btn-primary rounded-pill px-4" asp-controller="Auth" asp-action="Login">Giriş Yap</a>
+                            </li>
+                        }
+                    </ul>
+                </div>
+            </div>
+        </nav>
+    </header>
+    <div class="container pb-5">
+        <main role="main" class="pb-3">
+            @RenderBody()
+        </main>
+    </div>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    
+    @if (User.Identity != null && User.Identity.IsAuthenticated)
+    {
+        <script>
+            function fetchNotifications() {
+                fetch('/Reminder/GetActiveNotifications')
+                    .then(response => response.json())
+                    .then(data => {
+                        const count = data.length;
+                        const bellIcon = document.getElementById('navBellIcon');
+                        const bellCount = document.getElementById('navBellCount');
+                        const container = document.getElementById('notificationItemsContainer');
+                        
+                        if (count > 0) {
+                            bellIcon.classList.add('bell-active');
+                            bellCount.classList.remove('d-none');
+                            bellCount.innerText = count;
+                            
+                            let html = '';
+                            data.forEach(n => {
+                                html += `
+                                    <a href="/Customer/Details/${n.customerId}" class="notification-item">
+                                        <div class="d-flex justify-content-between align-items-center mb-1">
+                                            <strong class="text-info">${n.customerName}</strong>
+                                            <span class="badge bg-warning text-dark">${n.time}</span>
+                                        </div>
+                                        <div class="small text-white opacity-75 text-truncate">${n.note || 'Not yok'}</div>
+                                    </a>
+                                `;
+                            });
+                            container.innerHTML = html;
+                        } else {
+                            bellIcon.classList.remove('bell-active');
+                            bellIcon.style.color = '#64748b';
+                            bellCount.classList.add('d-none');
+                            container.innerHTML = '<div class="text-center py-4 text-white-50 small"><i class="bi bi-check2-circle fs-3 d-block mb-1"></i>Bugün için aktif hatırlatıcı yok.</div>';
+                        }
+                    })
+                    .catch(error => console.error('Error fetching notifications:', error));
+            }
+
+            // Sayfa yüklendiğinde ve custom event geldiğinde bildirimleri çek
+            document.addEventListener("DOMContentLoaded", fetchNotifications);
+            document.addEventListener("ReminderNotificationToggled", fetchNotifications);
+            
+            // Ayrıca her 1 dakikada bir otomatik güncelle
+            setInterval(fetchNotifications, 60000);
+        </script>
+    }
+
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

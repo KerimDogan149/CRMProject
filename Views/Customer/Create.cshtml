@@ -1,0 +1,78 @@
+@model CRMProject.Models.Customer
+@{
+    ViewData["Title"] = "Yeni Müşteri Ekle";
+}
+
+<div class="container mt-4 mb-5">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="text-white">Yeni Müşteri Ekle</h2>
+        <a asp-action="Index" class="btn btn-outline-info rounded-pill px-4">Geri Dön</a>
+    </div>
+
+    <div class="card shadow">
+        <div class="card-body bg-transparent">
+            <form asp-action="Create" method="post">
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label text-info">Şirket Adı</label>
+                        <input asp-for="Company" class="form-control" />
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label text-info">Tip (Type)</label>
+                        <input asp-for="Type" class="form-control" />
+                    </div>
+                    
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label text-info">Ad (First Name)</label>
+                        <input asp-for="FirstName" class="form-control" />
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label text-info">Soyad (Last Name)</label>
+                        <input asp-for="LastName" class="form-control" />
+                    </div>
+
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label text-info">Seviye (Level)</label>
+                        <input asp-for="Level" class="form-control" />
+                    </div>
+                    
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label text-info">Rehber (Directory)</label>
+                        <input asp-for="Directory" class="form-control" />
+                    </div>
+
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label text-info">Cep Telefonu (Cell Phone)</label>
+                        <input asp-for="CellPhone" class="form-control" />
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label text-info">Ev Telefonu (Home Phone)</label>
+                        <input asp-for="HomePhone" class="form-control" />
+                    </div>
+
+                    <div class="col-12 mb-3">
+                        <label class="form-label text-info">Adres</label>
+                        <input asp-for="Address" class="form-control" />
+                    </div>
+
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label text-info">Şehir (City)</label>
+                        <input asp-for="City" class="form-control" />
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label text-info">Eyalet (State)</label>
+                        <input asp-for="State" class="form-control" />
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label text-info">Posta Kodu (Zip)</label>
+                        <input asp-for="ZipCode" class="form-control" />
+                    </div>
+
+                    <div class="col-12 text-end mt-4">
+                        <button type="submit" class="btn btn-info px-5 rounded-pill text-white fw-bold">Kaydet</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,182 @@
+@model IEnumerable<CRMProject.Models.Reminder>
+@{
+    ViewData["Title"] = "Tüm Hatırlatıcılar";
+    var currentUserId = ViewBag.CurrentUserId as string;
+}
+
+<div class="container mt-4 mb-5">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="text-white"><i class="bi bi-calendar-check me-2 text-info"></i> Hatırlatıcılar (Reminders)</h2>
+    </div>
+
+    <!-- Filtreleme Alanı -->
+    <div class="card shadow-sm mb-4" style="background-color: #0b343d;">
+        <div class="card-body">
+            <form method="get" asp-action="Index" class="row g-3 align-items-end">
+                <div class="col-md-3">
+                    <label class="form-label text-info fw-bold">Başlangıç Tarihi</label>
+                    <input type="date" name="startDate" class="form-control" value="@ViewBag.StartDate" />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label text-info fw-bold">Bitiş Tarihi</label>
+                    <input type="date" name="endDate" class="form-control" value="@ViewBag.EndDate" />
+                </div>
+                <div class="col-md-3">
+                    <div class="form-check form-switch mt-4">
+                        <input class="form-check-input" type="checkbox" role="switch" id="myRemindersOnly" name="myRemindersOnly" value="true" @(ViewBag.MyRemindersOnly ? "checked" : "") onchange="this.form.submit()">
+                        <label class="form-check-label text-white" for="myRemindersOnly">Sadece Benimkiler</label>
+                    </div>
+                </div>
+                <div class="col-md-3 text-end">
+                    <button type="submit" class="btn btn-info px-4 rounded-pill fw-bold">Filtrele</button>
+                    <a asp-action="Index" class="btn btn-outline-secondary px-3 rounded-pill ms-2">Sıfırla</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Liste Alanı -->
+    <div class="card shadow-sm" style="background-color: #164e58;">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Tarih / Saat</th>
+                        <th>Müşteri (Account)</th>
+                        <th>Oluşturan</th>
+                        <th>Statü</th>
+                        <th style="max-width: 250px;">Not</th>
+                        <th class="text-center">Hatırlat (Zil)</th>
+                        <th class="text-end">İşlemler</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model != null && Model.Any())
+                    {
+                        foreach (var reminder in Model)
+                        {
+                            <tr>
+                                <td class="align-middle">
+                                    <span class="text-info fw-bold">@reminder.CallDate.ToString("dd MMM yyyy")</span><br />
+                                    <span class="small text-white-50">@reminder.CallTime.ToString(@"hh\:mm")</span>
+                                </td>
+                                <td class="align-middle">
+                                    @if (reminder.Customer != null)
+                                    {
+                                        <a asp-controller="Customer" asp-action="Details" asp-route-id="@reminder.CustomerId" class="text-info text-decoration-none fw-bold">
+                                            @reminder.Customer.FirstName @reminder.Customer.LastName
+                                        </a>
+                                        <div class="small text-white-50">@reminder.Customer.Company</div>
+                                    }
+                                </td>
+                                <td class="align-middle">
+                                    @(reminder.AppUser != null ? reminder.AppUser.FirstName + " " + reminder.AppUser.LastName : "Bilinmeyen")
+                                </td>
+                                <td class="align-middle">
+                                    @{
+                                        string badgeClass = "bg-secondary";
+                                        if (reminder.Status == "Waiting") badgeClass = "bg-warning text-dark";
+                                        else if (reminder.Status == "In Progress") badgeClass = "bg-primary text-white";
+                                        else if (reminder.Status == "Completed") badgeClass = "bg-success text-white";
+                                    }
+                                    <span class="badge @badgeClass">@reminder.Status</span>
+                                </td>
+                                <td class="align-middle text-truncate" style="max-width: 250px;" title="@reminder.Note">
+                                    @reminder.Note
+                                </td>
+                                <td class="align-middle text-center">
+                                    @if (reminder.AppUserId == currentUserId && reminder.Status != "Completed")
+                                    {
+                                        <button class="btn btn-sm btn-link p-0 border-0" onclick="toggleNotification(@reminder.Id, this)" title="Bildirimi Aç/Kapat">
+                                            @if (reminder.IsNotificationEnabled)
+                                            {
+                                                <i class="bi bi-bell-fill fs-5 text-warning notification-icon"></i>
+                                            }
+                                            else
+                                            {
+                                                <i class="bi bi-bell-slash fs-5 text-secondary notification-icon"></i>
+                                            }
+                                        </button>
+                                    }
+                                    else
+                                    {
+                                        <i class="bi bi-bell-slash fs-5 text-secondary opacity-50" title="Kapalı"></i>
+                                    }
+                                </td>
+                                <td class="align-middle text-end">
+                                    @if (reminder.AppUserId == currentUserId)
+                                    {
+                                        <a asp-action="Edit" asp-route-id="@reminder.Id" class="btn btn-sm btn-outline-info rounded-pill px-3">
+                                            <i class="bi bi-pencil"></i>
+                                        </a>
+                                        <form asp-action="Delete" method="post" class="d-inline" onsubmit="return confirm('Bu hatırlatıcıyı silmek istediğinize emin misiniz?');">
+                                            <input type="hidden" name="id" value="@reminder.Id" />
+                                            <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-3 ms-1">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </form>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="7" class="text-center py-4 text-white-50">
+                                <i class="bi bi-inbox fs-2 d-block mb-2"></i>
+                                Kriterlere uygun hatırlatıcı bulunamadı.
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function toggleNotification(id, btnElement) {
+            var icon = btnElement.querySelector('.notification-icon');
+            var isCurrentlyEnabled = icon.classList.contains('bi-bell-fill');
+            
+            // Görsel olarak anında değiştir (optimistic UI)
+            if (isCurrentlyEnabled) {
+                icon.classList.remove('bi-bell-fill', 'text-warning');
+                icon.classList.add('bi-bell-slash', 'text-secondary');
+            } else {
+                icon.classList.remove('bi-bell-slash', 'text-secondary');
+                icon.classList.add('bi-bell-fill', 'text-warning');
+            }
+
+            // AJAX İsteği
+            fetch(`/Reminder/ToggleNotification/${id}`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (!data.success) {
+                    // Hata varsa geri al
+                    if (isCurrentlyEnabled) {
+                        icon.classList.add('bi-bell-fill', 'text-warning');
+                        icon.classList.remove('bi-bell-slash', 'text-secondary');
+                    } else {
+                        icon.classList.add('bi-bell-slash', 'text-secondary');
+                        icon.classList.remove('bi-bell-fill', 'text-warning');
+                    }
+                    alert("Durum güncellenirken bir hata oluştu.");
+                } else {
+                    // Global bildirim zilini de güncellemesi için custom event fırlatılabilir
+                    document.dispatchEvent(new Event('ReminderNotificationToggled'));
+                }
+            })
+            .catch(error => {
+                console.error("Error toggling notification:", error);
+            });
+        }
+    </script>
+}

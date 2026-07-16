@@ -1,0 +1,437 @@
+@using System.Security.Claims
+@model CRMProject.Models.Customer
+@{
+    ViewData["Title"] = "Müşteri Profili";
+    var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+    bool isAdmin = User.IsInRole("Admin");
+}
+
+<style>
+    .profile-card {
+        background-color: #164e58;
+        border-radius: 8px;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+        overflow: hidden;
+    }
+    
+    .info-row {
+        display: flex;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+    
+    .info-row:last-child {
+        border-bottom: none;
+    }
+    
+    .info-label {
+        background-color: #0b343d;
+        padding: 12px 15px;
+        font-size: 0.75rem;
+        font-weight: bold;
+        text-transform: uppercase;
+        width: 35%;
+        color: #94a3b8;
+        display: flex;
+        align-items: center;
+    }
+    
+    .info-value {
+        padding: 12px 15px;
+        width: 65%;
+        color: #22d3ee; /* Cyan */
+        font-weight: 500;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+    
+    .action-icon {
+        color: #64748b;
+        cursor: pointer;
+        transition: color 0.2s;
+    }
+    
+    .action-icon:hover {
+        color: #22d3ee;
+    }
+
+    .note-input-area {
+        background-color: #164e58;
+        border-radius: 8px;
+        overflow: hidden;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+        margin-bottom: 2rem;
+    }
+
+    .note-textarea {
+        background-color: #ffffff !important;
+        color: #1e293b !important;
+        border: none;
+        border-radius: 0;
+        resize: none;
+    }
+    
+    .note-textarea:focus {
+        box-shadow: none;
+        background-color: #f8fafc !important;
+        color: #1e293b !important;
+    }
+
+    .note-action-bar {
+        background-color: #0b343d;
+        padding: 10px 15px;
+        display: flex;
+        justify-content: end;
+        align-items: center;
+    }
+
+    .timeline-card {
+        background-color: #164e58;
+        border-radius: 8px;
+        overflow: hidden;
+        margin-bottom: 1rem;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+    }
+
+    .timeline-header {
+        background-color: #0b343d;
+        padding: 10px 15px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 0.85rem;
+        color: #cbd5e1;
+    }
+    
+    .timeline-body {
+        padding: 15px;
+        color: #e2e8f0;
+    }
+    
+    .btn-save {
+        background-color: #22d3ee;
+        color: #0f172a;
+        font-weight: bold;
+        border: none;
+        padding: 5px 20px;
+    }
+    
+    .btn-save:hover {
+        background-color: #06b6d4;
+    }
+</style>
+
+<div class="container mt-4 mb-5">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="text-white">@(string.IsNullOrEmpty(Model.FirstName) && string.IsNullOrEmpty(Model.LastName) ? "NONE" : $"{Model.FirstName} {Model.LastName}") <span class="text-info fs-4 ms-2">@(string.IsNullOrEmpty(Model.Company) ? "" : Model.Company)</span></h2>
+        
+        <!-- YENİ NAVİGASYON ALANI -->
+        <div class="d-flex align-items-center rounded-pill p-1 shadow-sm" style="background-color: #0b343d; border: 1px solid rgba(34,211,238,0.3);">
+            @if (ViewBag.PrevId != null)
+            {
+                <a asp-action="Details" asp-route-id="@ViewBag.PrevId" class="btn btn-sm btn-info rounded-circle text-dark d-flex justify-content-center align-items-center" style="width: 32px; height: 32px;" title="Önceki Müşteri"><i class="bi bi-chevron-left fw-bold"></i></a>
+            }
+            else
+            {
+                <div class="btn btn-sm btn-secondary rounded-circle d-flex justify-content-center align-items-center opacity-25" style="width: 32px; height: 32px;"><i class="bi bi-chevron-left"></i></div>
+            }
+            
+            <form asp-action="Details" method="get" class="d-flex m-0 px-3 align-items-center">
+                <span class="text-info fw-bold me-2 small">ID:</span>
+                <input type="number" name="id" class="form-control form-control-sm text-center fw-bold border-0 bg-transparent shadow-none p-0" 
+                       style="width: 50px; font-size: 1.1rem; color: #fff !important;" value="@Model.Id" title="ID yazıp Enter'a basın" required>
+                <button type="submit" class="d-none">Git</button>
+            </form>
+
+            @if (ViewBag.NextId != null)
+            {
+                <a asp-action="Details" asp-route-id="@ViewBag.NextId" class="btn btn-sm btn-info rounded-circle text-dark d-flex justify-content-center align-items-center" style="width: 32px; height: 32px;" title="Sonraki Müşteri"><i class="bi bi-chevron-right fw-bold"></i></a>
+            }
+            else
+            {
+                <div class="btn btn-sm btn-secondary rounded-circle d-flex justify-content-center align-items-center opacity-25" style="width: 32px; height: 32px;"><i class="bi bi-chevron-right"></i></div>
+            }
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- SOL SÜTUN -->
+        <div class="col-lg-4 mb-4">
+            <div class="profile-card mb-4">
+                
+                <div class="info-row">
+                    <div class="info-label">ID</div>
+                    <div class="info-value">@Model.Id</div>
+                </div>
+                
+                <div class="info-row">
+                    <div class="info-label">PHOTO</div>
+                    <div class="info-value">
+                        @(string.IsNullOrEmpty(Model.PhotoPath) ? "NONE" : Model.PhotoPath)
+                    </div>
+                </div>
+
+                <div class="info-row">
+                    <div class="info-label">NAME & CO</div>
+                    <div class="info-value">
+                        <span>@(string.IsNullOrEmpty(Model.FirstName) ? "NONE" : Model.FirstName) @(string.IsNullOrEmpty(Model.LastName) ? "" : Model.LastName) - @(string.IsNullOrEmpty(Model.Company) ? "NONE" : Model.Company)</span>
+                        <i class="bi bi-copy action-icon" title="Kopyala" onclick="navigator.clipboard.writeText('@Model.FirstName @Model.LastName')"></i>
+                    </div>
+                </div>
+
+                <div class="info-row">
+                    <div class="info-label">LEVEL</div>
+                    <div class="info-value">@(string.IsNullOrEmpty(Model.Level) ? "NONE" : Model.Level)</div>
+                </div>
+                
+                <div class="info-row">
+                    <div class="info-label">TYPE</div>
+                    <div class="info-value">@(string.IsNullOrEmpty(Model.Type) ? "NONE" : Model.Type)</div>
+                </div>
+
+                <div class="info-row">
+                    <div class="info-label">CELL PHONE</div>
+                    <div class="info-value">
+                        <span>@(string.IsNullOrEmpty(Model.CellPhone) ? "NONE" : Model.CellPhone)</span>
+                        <i class="bi bi-telephone action-icon" title="Ara" onclick="window.location.href='tel:@Model.CellPhone'"></i>
+                    </div>
+                </div>
+                
+                <div class="info-row">
+                    <div class="info-label">HOME PHONE</div>
+                    <div class="info-value">@(string.IsNullOrEmpty(Model.HomePhone) ? "NONE" : Model.HomePhone)</div>
+                </div>
+
+                <div class="info-row">
+                    <div class="info-label">ADDRESS</div>
+                    <div class="info-value">
+                        <span>@(string.IsNullOrEmpty(Model.Address) ? "NONE" : Model.Address)</span>
+                    </div>
+                </div>
+
+                <div class="info-row">
+                    <div class="info-label">CITY</div>
+                    <div class="info-value">@(string.IsNullOrEmpty(Model.City) ? "NONE" : Model.City)</div>
+                </div>
+
+                <div class="info-row">
+                    <div class="info-label">STATE</div>
+                    <div class="info-value">@(string.IsNullOrEmpty(Model.State) ? "NONE" : Model.State)</div>
+                </div>
+
+                <div class="info-row">
+                    <div class="info-label">ZIP CODE</div>
+                    <div class="info-value">@(string.IsNullOrEmpty(Model.ZipCode) ? "NONE" : Model.ZipCode)</div>
+                </div>
+                
+                <div class="info-row">
+                    <div class="info-label">DIRECTORY</div>
+                    <div class="info-value">@(string.IsNullOrEmpty(Model.Directory) ? "NONE" : Model.Directory)</div>
+                </div>
+                
+                <div class="info-row">
+                    <div class="info-label">PASSED BY</div>
+                    <div class="info-value">@(string.IsNullOrEmpty(Model.PassedBy) ? "NONE" : Model.PassedBy)</div>
+                </div>
+
+            </div>
+
+            <!-- Google Maps Embed -->
+            @{
+                string mapQuery = $"{Model.Address}, {Model.City}, {Model.State}".Trim(new char[] { ',', ' ' });
+                if (string.IsNullOrEmpty(mapQuery)) mapQuery = "Istanbul, Turkey"; // Fallback
+            }
+            <div class="card shadow-sm border-0 bg-transparent rounded overflow-hidden">
+                <a href="https://maps.google.com/?q=@mapQuery" target="_blank" title="Google Haritalar'da Aç" class="d-block" style="cursor: pointer;">
+                    <iframe 
+                        width="100%" 
+                        height="250" 
+                        style="border:0; pointer-events: none;" 
+                        loading="lazy" 
+                        allowfullscreen 
+                        src="https://maps.google.com/maps?q=@(Uri.EscapeDataString(mapQuery))&output=embed">
+                    </iframe>
+                </a>
+            </div>
+
+        </div>
+        
+        <!-- SAĞ SÜTUN -->
+        <div class="col-lg-8">
+            
+            <!-- Not Ekleme Alanı -->
+            <div class="note-input-area">
+                <form asp-action="AddNote" method="post">
+                    <input type="hidden" name="customerId" value="@Model.Id" />
+                    <textarea name="noteText" class="form-control note-textarea" rows="4" placeholder="Add your note here..." required></textarea>
+                    
+                    <div class="note-action-bar">
+                        <button type="submit" class="btn btn-save rounded-pill px-4">SAVE</button>
+                    </div>
+                </form>
+            </div>
+            
+            <!-- Timeline / Geçmiş -->
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="text-white mb-0"><i class="bi bi-clock-history me-2"></i> Timeline & Activity</h5>
+                <a asp-controller="Reminder" asp-action="Create" asp-route-customerId="@Model.Id" class="btn btn-sm btn-outline-info rounded-pill px-3">
+                    <i class="bi bi-plus-lg"></i> Reminder
+                </a>
+            </div>
+            
+            @{
+                var timelineItems = new List<dynamic>();
+                if (Model.Notes != null)
+                {
+                    foreach(var note in Model.Notes)
+                    {
+                        timelineItems.Add(new { Type = "Note", Item = note, Date = note.CreatedAt });
+                    }
+                }
+                if (Model.Reminders != null)
+                {
+                    foreach(var reminder in Model.Reminders)
+                    {
+                        timelineItems.Add(new { Type = "Reminder", Item = reminder, Date = reminder.CreatedAt });
+                    }
+                }
+                var sortedTimeline = timelineItems.OrderByDescending(x => x.Date).ToList();
+            }
+
+            @if (sortedTimeline.Any())
+            {
+                @foreach (var entry in sortedTimeline)
+                {
+                    if (entry.Type == "Note")
+                    {
+                        CRMProject.Models.CustomerNote note = entry.Item;
+                        <div class="timeline-card">
+                            <div class="timeline-header">
+                                <div>
+                                    <i class="bi bi-chat-left-text me-1 text-info"></i> 
+                                    <strong>@(note.AppUser != null ? note.AppUser.FirstName + " " + note.AppUser.LastName : "Bilinmeyen Kullanıcı")</strong> 
+                                    <span class="ms-2 opacity-75">tarafından @note.CreatedAt.ToString("dd MMM yyyy - HH:mm") zamanında oluşturuldu</span>
+                                </div>
+                                <div>
+                                    @if (note.AppUserId == currentUserId)
+                                    {
+                                        <a href="javascript:void(0);" onclick="toggleEdit(@note.Id)" class="text-decoration-none me-2">
+                                            <i class="bi bi-pencil-square action-icon" title="Düzenle"></i>
+                                        </a>
+                                    }
+                                    @if (isAdmin || note.AppUserId == currentUserId)
+                                    {
+                                        <form asp-action="DeleteNote" method="post" class="d-inline" onsubmit="return confirm('Bu notu silmek istediğinize emin misiniz?');">
+                                            <input type="hidden" name="noteId" value="@note.Id" />
+                                            <input type="hidden" name="customerId" value="@Model.Id" />
+                                            <button type="submit" class="btn btn-link p-0 border-0 text-danger" title="Sil">
+                                                <i class="bi bi-trash action-icon text-danger"></i>
+                                            </button>
+                                        </form>
+                                    }
+                                </div>
+                            </div>
+                            <div class="timeline-body">
+                                <div id="note-text-@note.Id" style="white-space: pre-wrap;">@note.NoteText</div>
+                                @if (note.AppUserId == currentUserId)
+                                {
+                                    <form id="edit-form-@note.Id" asp-action="EditNote" method="post" class="d-none mt-2">
+                                        <input type="hidden" name="noteId" value="@note.Id" />
+                                        <input type="hidden" name="customerId" value="@Model.Id" />
+                                        <textarea name="updatedText" class="form-control mb-2" rows="3" style="background-color: white; color: black;" required>@note.NoteText</textarea>
+                                        <div class="text-end">
+                                            <button type="button" class="btn btn-sm btn-secondary rounded-pill me-2 px-3" onclick="toggleEdit(@note.Id)">İptal</button>
+                                            <button type="submit" class="btn btn-sm btn-success rounded-pill px-3">Güncelle</button>
+                                        </div>
+                                    </form>
+                                }
+                            </div>
+                        </div>
+                    }
+                    else if (entry.Type == "Reminder")
+                    {
+                        CRMProject.Models.Reminder reminder = entry.Item;
+                        <div class="timeline-card" style="border-left: 4px solid #f59e0b;">
+                            <div class="timeline-header" style="background-color: #0f3f4a;">
+                                <div>
+                                    <i class="bi bi-bell-fill me-1" style="color: #f59e0b;"></i> 
+                                    <strong>@(reminder.AppUser != null ? reminder.AppUser.FirstName + " " + reminder.AppUser.LastName : "Bilinmeyen Kullanıcı")</strong> 
+                                    <span class="ms-2 opacity-75">tarafından @reminder.CreatedAt.ToString("dd MMM yyyy - HH:mm") zamanında oluşturuldu</span>
+                                </div>
+                                <div>
+                                    @if (reminder.AppUserId == currentUserId)
+                                    {
+                                        <a asp-controller="Reminder" asp-action="Edit" asp-route-id="@reminder.Id" class="text-decoration-none me-2">
+                                            <i class="bi bi-pencil-square action-icon" title="Düzenle"></i>
+                                        </a>
+                                        <form asp-controller="Reminder" asp-action="Delete" method="post" class="d-inline" onsubmit="return confirm('Bu hatırlatıcıyı silmek istediğinize emin misiniz?');">
+                                            <input type="hidden" name="id" value="@reminder.Id" />
+                                            <button type="submit" class="btn btn-link p-0 border-0 text-danger" title="Sil">
+                                                <i class="bi bi-trash action-icon text-danger"></i>
+                                            </button>
+                                        </form>
+                                    }
+                                </div>
+                            </div>
+                            <div class="timeline-body">
+                                <div class="row mb-2">
+                                    <div class="col-md-4">
+                                        <span class="text-info fw-bold small">DATE:</span> <span class="text-white">@reminder.CallDate.ToString("dd MMM yyyy")</span>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <span class="text-info fw-bold small">TIME:</span> <span class="text-white">@reminder.CallTime.ToString(@"hh\:mm")</span>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <span class="text-info fw-bold small">STATUS:</span> 
+                                        @{
+                                            string badgeClass = "bg-secondary text-white";
+                                            if (reminder.Status == "Waiting") badgeClass = "bg-warning text-dark";
+                                            else if (reminder.Status == "In Progress") badgeClass = "bg-primary text-white";
+                                            else if (reminder.Status == "Completed") badgeClass = "bg-success text-white";
+                                        }
+                                        <span class="badge @badgeClass">@reminder.Status</span>
+                                    </div>
+                                </div>
+                                <div class="p-2 rounded mt-2" style="background-color: rgba(0,0,0,0.15); border-left: 2px solid #22d3ee;">
+                                    <span style="white-space: pre-wrap;">@reminder.Note</span>
+                                </div>
+                                
+                                @if (reminder.UpdatedAt != null)
+                                {
+                                    <div class="mt-3 text-end" style="font-size: 0.8rem; color: #cbd5e1; font-style: italic;">
+                                        <i class="bi bi-pencil me-1"></i>Son güncellenme: @reminder.UpdatedAt.Value.ToString("dd MMM yyyy - HH:mm")
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    }
+                }
+            }
+            else
+            {
+                <div class="text-center py-5 text-white-50 border border-secondary rounded" style="border-style: dashed !important;">
+                    <i class="bi bi-inbox fs-1 d-block mb-2"></i>
+                    Henüz not veya hatırlatıcı eklenmemiş.
+                </div>
+            }
+            
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function toggleEdit(noteId) {
+            var displayDiv = document.getElementById('note-text-' + noteId);
+            var formDiv = document.getElementById('edit-form-' + noteId);
+            
+            if (formDiv.classList.contains('d-none')) {
+                formDiv.classList.remove('d-none');
+                displayDiv.classList.add('d-none');
+            } else {
+                formDiv.classList.add('d-none');
+                displayDiv.classList.remove('d-none');
+            }
+        }
+    </script>
+}

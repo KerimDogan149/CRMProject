@@ -1,0 +1,61 @@
+@model CRMProject.Models.Reminder
+@{
+    ViewData["Title"] = "Add Reminder";
+}
+
+<div class="container mt-4 mb-5">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="text-white">Add Reminder</h2>
+        <a asp-controller="Customer" asp-action="Details" asp-route-id="@Model.CustomerId" class="btn btn-outline-info rounded-pill px-4">İptal</a>
+    </div>
+
+    <div class="card shadow-sm" style="background-color: #164e58;">
+        <div class="card-body">
+            <form asp-action="Create" method="post">
+                <input type="hidden" asp-for="CustomerId" />
+
+                <div class="row">
+                    <!-- Account Name (Readonly) -->
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label text-info fw-bold">Account</label>
+                        <input type="text" class="form-control" value="@ViewBag.CustomerName" readonly style="background-color: #0b343d; color: #fff; border: none;" />
+                    </div>
+                    
+                    <!-- ID (Readonly) -->
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label text-info fw-bold">ID</label>
+                        <input type="text" class="form-control" value="@Model.CustomerId" readonly style="background-color: #0b343d; color: #fff; border: none;" />
+                    </div>
+
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label text-info fw-bold">Call Date</label>
+                        <input asp-for="CallDate" type="date" class="form-control" required />
+                    </div>
+
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label text-info fw-bold">Call Time</label>
+                        <input asp-for="CallTime" type="time" step="60" class="form-control" required />
+                    </div>
+                    
+                    <div class="col-md-12 mb-3">
+                        <label class="form-label text-info fw-bold">Status</label>
+                        <select asp-for="Status" class="form-select">
+                            <option value="Waiting">Waiting</option>
+                            <option value="In Progress">In Progress</option>
+                            <option value="Completed">Completed</option>
+                        </select>
+                    </div>
+
+                    <div class="col-12 mb-4">
+                        <label class="form-label text-info fw-bold">Note</label>
+                        <textarea asp-for="Note" class="form-control" rows="4"></textarea>
+                    </div>
+
+                    <div class="col-12 text-end">
+                        <button type="submit" class="btn btn-info rounded-pill px-5 fw-bold text-white">Kaydet</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,40 @@
+using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations;
+
+namespace CRMProject.Models
+{
+    public class Customer
+    {
+        [Key]
+        public int Id { get; set; } // Otomatik artan ID (1,2,3... 101, 102...)
+
+        public string? PhotoPath { get; set; }
+        public string? Company { get; set; } // Görseldeki CO. alanı
+        public string? FirstName { get; set; }
+        public string? LastName { get; set; }
+        
+        public string? Level { get; set; } // Örn: SOLD
+        public string? Type { get; set; } // Örn: CUSTOMER
+        
+        public string? Address { get; set; }
+        public string? City { get; set; }
+        public string? State { get; set; }
+        public string? ZipCode { get; set; }
+        
+        public string? HomePhone { get; set; }
+        public string? CellPhone { get; set; }
+        
+        public string? Directory { get; set; } // Örn: ZEUGMA-2
+        public string? PassedBy { get; set; } // Örn: HASAN UYGUN VEYA PASSED BY CUSTOMER
+        
+        // Google Maps entegrasyonu için eklenen alanlar
+        public double? Latitude { get; set; } // Harita Enlem
+        public double? Longitude { get; set; } // Harita Boylam
+        public string? MapUrl { get; set; } // İsteğe bağlı direkt harita linki
+
+        // Diğer tablolarla 1'e Çok (1-N) İlişkiler
+        public ICollection<CustomerNote> Notes { get; set; }
+        public ICollection<Reminder> Reminders { get; set; }
+        public ICollection<Termin> Termins { get; set; }
+    }
+}

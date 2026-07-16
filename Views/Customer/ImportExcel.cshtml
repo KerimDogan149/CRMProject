@@ -1,0 +1,39 @@
+@{
+    ViewData["Title"] = "Excel'den Müşteri İçe Aktar";
+}
+<div class="container mt-4">
+    <div class="card shadow-sm max-w-md mx-auto" style="max-width: 600px;">
+        <div class="card-body">
+            <h3 class="card-title mb-4">Excel'den Müşteri Ekle</h3>
+            <p class="text-muted mb-4">Lütfen aşağıdaki sütun sıralamasına uygun bir Excel dosyası yükleyin:</p>
+            <ul class="text-muted small mb-4">
+                <li>1. Sütun: Şirket</li>
+                <li>2. Sütun: Ad</li>
+                <li>3. Sütun: Soyad</li>
+                <li>4. Sütun: Tip (Örn: CUSTOMER)</li>
+                <li>5. Sütun: Adres</li>
+                <li>6. Sütun: Şehir</li>
+                <li>7. Sütun: Eyalet</li>
+                <li>8. Sütun: Posta Kodu</li>
+                <li>9. Sütun: Ev Telefonu</li>
+                <li>10. Sütun: Cep Telefonu</li>
+                <li>11. Sütun: Rehber</li>
+                <li>12. Sütun: Geçiş (PassedBy)</li>
+            </ul>
+
+            <form asp-action="ImportExcel" method="post" enctype="multipart/form-data">
+                <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+                
+                <div class="mb-4">
+                    <label for="file" class="form-label fw-bold">Excel Dosyası (.xlsx)</label>
+                    <input type="file" name="file" id="file" class="form-control" accept=".xlsx, .xls" required />
+                </div>
+                
+                <div class="d-flex justify-content-between">
+                    <a asp-action="Index" class="btn btn-secondary">İptal</a>
+                    <button type="submit" class="btn btn-success">İçe Aktar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
