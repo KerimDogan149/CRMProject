@@ -268,6 +268,29 @@ namespace CRMProject.Migrations
                     b.ToTable("Termins");
                 });
 
+            modelBuilder.Entity("CRMProject.Models.UserSession", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("AppUserId")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("LastPingTime")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("SessionStart")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AppUserId");
+
+                    b.ToTable("UserSessions");
+                });
+
             modelBuilder.Entity("CRMProject.Models.CustomerNote", b =>
                 {
                     b.HasOne("CRMProject.Models.AppUser", "AppUser")
@@ -329,6 +352,17 @@ namespace CRMProject.Migrations
                     b.Navigation("Customer");
 
                     b.Navigation("SalesmanTruck");
+                });
+
+            modelBuilder.Entity("CRMProject.Models.UserSession", b =>
+                {
+                    b.HasOne("CRMProject.Models.AppUser", "AppUser")
+                        .WithMany()
+                        .HasForeignKey("AppUserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("AppUser");
                 });
 
             modelBuilder.Entity("CRMProject.Models.Customer", b =>

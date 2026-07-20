@@ -15,6 +15,7 @@ namespace CRMProject.Data
         public DbSet<Reminder> Reminders { get; set; }
         public DbSet<Termin> Termins { get; set; }
         public DbSet<SalesmanTruck> SalesmanTrucks { get; set; }
+        public DbSet<UserSession> UserSessions { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {

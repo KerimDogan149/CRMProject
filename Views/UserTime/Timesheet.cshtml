@@ -1,0 +1,121 @@
+@model dynamic
+@{
+    ViewData["Title"] = "Timesheet";
+    var workers = ViewBag.Workers as List<CRMProject.Models.AppUser>;
+    var sessions = ViewBag.Sessions as List<CRMProject.Models.UserSession>;
+    var selectedDate = (DateTime)ViewBag.SelectedDate;
+}
+
+<div class="container-fluid px-4 mt-4 mb-5">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="text-white mb-0"><i class="bi bi-clock-history text-info me-2"></i>Worker Timesheet</h2>
+            <small class="text-white-50">Track total active working hours based on system interactions.</small>
+        </div>
+    </div>
+
+    <!-- Filtreleme Alanı -->
+    <div class="card shadow-sm mb-4" style="background-color: #0b343d;">
+        <div class="card-body">
+            <form method="get" asp-action="Timesheet" class="row g-3 align-items-end">
+                <div class="col-md-3">
+                    <label class="form-label text-info fw-bold">Select Date</label>
+                    <input type="date" name="dateFilter" class="form-control border-info border-opacity-50" value="@selectedDate.ToString("yyyy-MM-dd")" />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label text-info fw-bold">Select Worker</label>
+                    <select id="workerFilter" name="workerId" class="form-select border-info border-opacity-50">
+                        <option value="">-- All Workers --</option>
+                        @foreach (var w in ViewBag.AllWorkers as List<CRMProject.Models.AppUser>)
+                        {
+                            if (ViewBag.SelectedWorkerId != null && ViewBag.SelectedWorkerId == w.Id)
+                            {
+                                <option value="@w.Id" selected>@w.FirstName @w.LastName</option>
+                            }
+                            else
+                            {
+                                <option value="@w.Id">@w.FirstName @w.LastName</option>
+                            }
+                        }
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <button type="submit" class="btn btn-info px-4 fw-bold shadow-sm" style="border-radius: 8px; transition: all 0.3s;"><i class="bi bi-search me-2"></i>Filter</button>
+                    <a asp-action="Timesheet" class="btn btn-outline-danger px-4 ms-2 fw-bold shadow-sm" style="border-radius: 8px; transition: all 0.3s;"><i class="bi bi-eraser-fill me-1"></i>Clear</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Timesheet Tablosu -->
+    <div class="card shadow border-info border-opacity-25" style="background-color: #0b343d; overflow: hidden;">
+        <div class="card-body p-0 table-responsive">
+            <table class="table table-dark table-hover align-middle mb-0 text-center" style="--bs-table-bg: transparent; --bs-table-hover-bg: rgba(255,255,255,0.05); --bs-border-color: rgba(13, 202, 240, 0.4);">
+                <thead class="text-white fw-bold" style="--bs-table-bg: rgba(7, 35, 41, 0.95); border-bottom: 2px solid rgba(13, 202, 240, 0.3);">
+                    <tr>
+                        <th class="text-start ps-4">Worker Name</th>
+                        <th>Email</th>
+                        <th>Role</th>
+                        <th>Total Active Time</th>
+                    </tr>
+                </thead>
+                <tbody style="--bs-table-bg: rgba(26, 91, 103, 0.2);">
+                    @if (workers != null && workers.Any())
+                    {
+                        foreach (var worker in workers)
+                        {
+                            // Calculate total minutes for this worker on the selected day
+                            var workerSessions = sessions?.Where(s => s.AppUserId == worker.Id).ToList();
+                            double totalMinutes = workerSessions?.Sum(s => s.ActiveMinutes) ?? 0;
+                            
+                            int hours = (int)(totalMinutes / 60);
+                            int minutes = (int)(totalMinutes % 60);
+                            
+                            string timeDisplay = hours > 0 ? $"{hours}h {minutes}m" : $"{minutes}m";
+                            if (totalMinutes < 1) timeDisplay = "0m";
+
+                            <tr>
+                                <td class="text-start text-nowrap ps-4">
+                                    <i class="bi bi-person-badge text-info me-2"></i>
+                                    <strong>@worker.FirstName @worker.LastName</strong>
+                                </td>
+                                <td>@worker.Email</td>
+                                <td><span class="badge text-white badge-fixed" style="background-color: #0ea5e9; min-width: 90px; shadow-sm;">Worker</span></td>
+                                <td>
+                                    <span class="badge border border-info border-opacity-50 text-info fw-bold fs-6" style="background-color: rgba(34, 211, 238, 0.15); min-width: 100px;">
+                                        <i class="bi bi-stopwatch me-1"></i> @timeDisplay
+                                    </span>
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="4" class="text-center py-4 text-white-50">
+                                <i class="bi bi-people fs-2 d-block mb-2"></i>
+                                No workers found in the system.
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <!-- Tom Select (Modern Dropdown Kütüphanesi) -->
+    <link href="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/css/tom-select.bootstrap5.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/js/tom-select.complete.min.js"></script>
+    
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            new TomSelect('#workerFilter', {
+                create: false,
+                maxOptions: 1000,
+                sortField: { field: "text", direction: "asc" }
+            });
+        });
+    </script>
+}

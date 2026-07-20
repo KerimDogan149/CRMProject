@@ -20,3 +20,31 @@ html {
 .form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
   text-align: start;
 }
+
+/* Tom Select Dark Theme Overrides */
+.ts-control {
+    background-color: transparent !important;
+    border: 1px solid rgba(13, 202, 240, 0.5) !important;
+    color: #fff !important;
+}
+.ts-control input {
+    color: #fff !important;
+}
+.ts-control input::placeholder {
+    color: rgba(255, 255, 255, 0.5) !important;
+}
+.ts-dropdown {
+    background-color: #164e58 !important;
+    color: #fff !important;
+    border: 1px solid rgba(13, 202, 240, 0.4) !important;
+}
+.ts-dropdown .option {
+    color: #fff !important;
+}
+.ts-dropdown .option.active, .ts-dropdown .option:hover {
+    background-color: rgba(13, 202, 240, 0.2) !important;
+    color: #22d3ee !important;
+}
+.ts-wrapper.single .ts-control:after {
+    border-color: #0dcaf0 transparent transparent transparent !important;
+}

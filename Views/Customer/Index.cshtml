@@ -270,11 +270,13 @@
             // Tom Select'i başlat
             new TomSelect('#stateFilter', {
                 create: false,
+                maxOptions: 1000,
                 sortField: { field: "text", direction: "asc" }
             });
 
             new TomSelect('#zipGroupFilter', {
                 create: false,
+                maxOptions: 1000,
                 sortField: { field: "text", direction: "asc" }
             });
 
