@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using CRMProject.Repositories;
 using CRMProject.Models;
 using CRMProject.ViewModels;
+using Microsoft.AspNetCore.Identity;
 
 namespace CRMProject.Controllers
 {
@@ -32,30 +33,54 @@ namespace CRMProject.Controllers
         {
             if (ModelState.IsValid)
             {
-                var user = await _userRepository.GetFirstOrDefaultAsync(u => u.Email == model.Email && u.Password == model.Password);
+                var user = await _userRepository.GetFirstOrDefaultAsync(u => u.Email == model.Email);
 
                 if (user != null)
                 {
-                    var claims = new List<Claim>
+                    bool isValid = false;
+                    var hasher = new PasswordHasher<AppUser>();
+                    
+                    // Eğer şifre düz metinse (hashlenmemişse) ve doğruysa, hashleyip kaydet
+                    if (user.Password != null && !user.Password.StartsWith("AQAAAA"))
                     {
-                        new Claim(ClaimTypes.NameIdentifier, user.Id),
-                        new Claim(ClaimTypes.Name, user.FirstName ?? user.Email),
-                        new Claim(ClaimTypes.Email, user.Email),
-                        new Claim(ClaimTypes.Role, user.Role ?? "Worker")
-                    };
-
-                    var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
-                    var principal = new ClaimsPrincipal(identity);
-
-                    await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, principal, new AuthenticationProperties
+                        if (user.Password == model.Password)
+                        {
+                            isValid = true;
+                            user.Password = hasher.HashPassword(user, model.Password);
+                            _userRepository.Update(user);
+                            await _userRepository.SaveAsync();
+                        }
+                    }
+                    else if (user.Password != null)
                     {
-                        IsPersistent = model.RememberMe
-                    });
+                        // Şifre zaten hashlenmişse, doğrula
+                        var result = hasher.VerifyHashedPassword(user, user.Password, model.Password);
+                        isValid = result == PasswordVerificationResult.Success || result == PasswordVerificationResult.SuccessRehashNeeded;
+                    }
 
-                    return RedirectToAction("Index", "Home");
+                    if (isValid)
+                    {
+                        var claims = new List<Claim>
+                        {
+                            new Claim(ClaimTypes.NameIdentifier, user.Id),
+                            new Claim(ClaimTypes.Name, user.FirstName ?? user.Email),
+                            new Claim(ClaimTypes.Email, user.Email),
+                            new Claim(ClaimTypes.Role, user.Role ?? "Worker")
+                        };
+
+                        var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
+                        var principal = new ClaimsPrincipal(identity);
+
+                        await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, principal, new AuthenticationProperties
+                        {
+                            IsPersistent = model.RememberMe
+                        });
+
+                        return RedirectToAction("Index", "Home");
+                    }
                 }
 
-                ModelState.AddModelError("", "Geçersiz email veya şifre");
+                ModelState.AddModelError("", "Invalid email or password");
             }
 
             return View(model);
@@ -64,7 +89,7 @@ namespace CRMProject.Controllers
         public async Task<IActionResult> Logout()
         {
             await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
-            return RedirectToAction("Login", "Auth");
+            return RedirectToAction("Index", "Home");
         }
         
         public IActionResult AccessDenied()

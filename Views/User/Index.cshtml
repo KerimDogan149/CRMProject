@@ -1,53 +1,53 @@
 @model IEnumerable<CRMProject.Models.AppUser>
 @{
-    ViewData["Title"] = "Kullanıcı Yönetimi";
+    ViewData["Title"] = "User Management";
     int currentPage = ViewBag.CurrentPage ?? 1;
     int totalPages = ViewBag.TotalPages ?? 1;
 }
 <div class="d-flex justify-content-between align-items-center mb-4 mt-4">
     <div>
-        <h2 class="text-white mb-0">Kullanıcı Yönetimi</h2>
-        <small class="text-info">Sistem yetkilileri ve çalışanlar</small>
+        <h2 class="text-white mb-0"><i class="bi bi-person-gear text-info me-2"></i>User Management</h2>
+        <small class="text-info">System administrators and employees</small>
     </div>
-    <a asp-action="Create" class="btn btn-primary shadow-sm"><i class="bi bi-person-plus"></i> Yeni Kullanıcı Ekle</a>
+    <a asp-action="Create" class="btn btn-primary shadow-sm"><i class="bi bi-person-plus"></i> Add New User</a>
 </div>
 
 <!-- Sayfalama (Pagination) -->
 @if(totalPages > 1)
 {
-    <div class="d-flex justify-content-between align-items-center mb-3 bg-dark bg-opacity-25 p-2 rounded-pill border border-info border-opacity-25 shadow-sm">
+    <div class="d-flex justify-content-between align-items-center mb-3 bg-dark bg-opacity-25 p-2 rounded-0 border border-info border-opacity-25 shadow-sm">
         <div class="text-info fw-bold small ms-3">
-            Sayfa @currentPage / @totalPages
+            Page @currentPage / @totalPages
         </div>
         
         <form asp-action="Index" method="get" class="d-flex align-items-center me-1">
             @if(currentPage > 1)
             {
-                <a asp-action="Index" asp-route-page="@(currentPage - 1)" class="btn btn-sm btn-info text-dark rounded-start-pill px-3 fw-bold" title="Önceki Sayfa">
+                <a asp-action="Index" asp-route-page="@(currentPage - 1)" class="btn btn-sm btn-info text-dark rounded-0 px-3 fw-bold" title="Previous Page">
                     <i class="bi bi-chevron-left"></i>
                 </a>
             }
             else
             {
-                <button type="button" class="btn btn-sm btn-secondary opacity-50 rounded-start-pill px-3" disabled>
+                <button type="button" class="btn btn-sm btn-secondary opacity-50 rounded-0 px-3" disabled>
                     <i class="bi bi-chevron-left"></i>
                 </button>
             }
 
             <input type="number" name="page" class="form-control form-control-sm text-center border-info border-start-0 border-end-0 rounded-0 shadow-none fw-bold" 
                    style="width: 60px; background-color: #0b343d; color: white;" 
-                   value="@currentPage" min="1" max="@totalPages" title="Sayfa numarası yazıp Enter'a basın" />
-            <button type="submit" class="d-none">Git</button>
+                   value="@currentPage" min="1" max="@totalPages" title="Type page number and press Enter" />
+            <button type="submit" class="d-none">Go</button>
 
             @if(currentPage < totalPages)
             {
-                <a asp-action="Index" asp-route-page="@(currentPage + 1)" class="btn btn-sm btn-info text-dark rounded-end-pill px-3 fw-bold" title="Sonraki Sayfa">
+                <a asp-action="Index" asp-route-page="@(currentPage + 1)" class="btn btn-sm btn-info text-dark rounded-0 px-3 fw-bold" title="Next Page">
                     <i class="bi bi-chevron-right"></i>
                 </a>
             }
             else
             {
-                <button type="button" class="btn btn-sm btn-secondary opacity-50 rounded-end-pill px-3" disabled>
+                <button type="button" class="btn btn-sm btn-secondary opacity-50 rounded-0 px-3" disabled>
                     <i class="bi bi-chevron-right"></i>
                 </button>
             }
@@ -55,32 +55,40 @@
     </div>
 }
 
-<div class="card shadow">
+<div class="card shadow border-info border-opacity-25" style="background-color: #0b343d; overflow: hidden;">
     <div class="card-body p-0 table-responsive">
-        <table class="table table-hover align-middle mb-0 text-light">
-            <thead class="table-light">
+        <table class="table table-dark table-hover align-middle mb-0 text-center" style="--bs-table-bg: transparent; --bs-table-hover-bg: rgba(255,255,255,0.05); --bs-border-color: rgba(13, 202, 240, 0.8);">
+            <thead class="text-white fw-bold" style="--bs-table-bg: rgba(7, 35, 41, 0.95); border-bottom: 2px solid rgba(13, 202, 240, 0.3);">
                 <tr>
-                    <th>Ad Soyad</th>
-                    <th>Email</th>
-                    <th>Rol</th>
-                    <th class="text-end">İşlemler</th>
+                    <th class="text-start">Full Name</th>
+                    <th class="text-start">Email</th>
+                    <th>Role</th>
+                    <th class="text-center" style="width: 120px;">Actions</th>
                 </tr>
             </thead>
-            <tbody style="background-color: #1a5b67;">
+            <tbody style="--bs-table-bg: rgba(26, 91, 103, 0.2);">
             @foreach (var user in Model)
             {
                 <tr>
-                    <td>@user.FirstName @user.LastName</td>
-                    <td>@user.Email</td>
+                    <td class="text-start">@user.FirstName @user.LastName</td>
+                    <td class="text-start">@user.Email</td>
                     <td>
                         @if(user.Role == "Admin") {
-                            <span class="badge bg-danger">@user.Role</span>
+                            <span class="badge text-white shadow-sm" style="background-color: #e11d48; min-width: 90px; display: inline-block;">
+                                <i class="bi bi-shield-lock-fill me-1"></i>@user.Role
+                            </span>
                         } else {
-                            <span class="badge bg-secondary">@user.Role</span>
+                            <span class="badge text-white shadow-sm" style="background-color: #0ea5e9; min-width: 90px; display: inline-block;">
+                                <i class="bi bi-person-fill me-1"></i>@user.Role
+                            </span>
                         }
                     </td>
-                    <td class="text-end">
-                        <a asp-action="Edit" asp-route-id="@user.Id" class="btn btn-sm btn-warning shadow-sm rounded-pill px-3">Düzenle</a>
+                    <td class="text-center">
+                        <div class="d-flex justify-content-center">
+                        <a asp-action="Edit" asp-route-id="@user.Id" class="btn btn-sm btn-info text-white shadow-sm rounded-0 px-3" title="Edit">
+                            <i class="bi bi-pencil"></i>
+                        </a>
+                        </div>
                     </td>
                 </tr>
             }
@@ -88,3 +96,15 @@
         </table>
     </div>
 </div>
+
+@section Scripts {
+    <style>
+        .table-hover tbody tr:hover td {
+            background-color: rgba(255, 255, 255, 0.1) !important;
+        }
+        /* Satır altı çizgilerini zorunlu belirgin yap */
+        .table-dark tbody td {
+            border-bottom: 1px solid rgba(13, 202, 240, 0.8) !important;
+        }
+    </style>
+}

@@ -12,6 +12,7 @@ namespace CRMProject.Models
         public string NoteText { get; set; }
         
         public DateTime CreatedAt { get; set; } = DateTime.Now; // Notun yazıldığı zaman
+        public DateTime? UpdatedAt { get; set; } // Not düzenlendiğinde güncellenecek zaman
 
         // Hangi müşteriye ait?
         public int CustomerId { get; set; }

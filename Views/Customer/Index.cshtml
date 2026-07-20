@@ -1,18 +1,18 @@
 @model IEnumerable<CRMProject.Models.Customer>
 @{
-    ViewData["Title"] = "Müşteriler";
+    ViewData["Title"] = "Customers";
     int currentPage = ViewBag.CurrentPage ?? 1;
     int totalPages = ViewBag.TotalPages ?? 1;
     int totalCount = ViewBag.TotalCount ?? 0;
 }
 <div class="d-flex justify-content-between align-items-center mb-4 mt-4">
     <div>
-        <h2 class="text-white mb-0">Müşteri Listesi</h2>
-        <small class="text-info">Sistemde toplam <strong>@totalCount</strong> müşteri bulunuyor.</small>
+        <h2 class="text-white mb-0"><i class="bi bi-people-fill text-info me-2"></i>Customer List</h2>
+        <small class="text-info">There are <strong>@totalCount</strong> customers in the system.</small>
     </div>
     <div>
-        <a asp-action="ImportExcel" class="btn btn-success me-2 shadow-sm"><i class="bi bi-file-earmark-excel"></i> Excel'den İçe Aktar</a>
-        <a asp-action="Create" class="btn btn-primary shadow-sm"><i class="bi bi-person-plus"></i> Yeni Müşteri</a>
+        <a asp-action="ImportExcel" class="btn btn-success me-2 shadow-sm"><i class="bi bi-file-earmark-excel"></i> Import from Excel</a>
+        <a asp-action="Create" class="btn btn-primary shadow-sm"><i class="bi bi-person-plus"></i> New Customer</a>
     </div>
 </div>
 
@@ -21,42 +21,164 @@
     <div class="alert alert-success border-0 shadow-sm">@TempData["SuccessMessage"]</div>
 }
 
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger border-0 shadow-sm">@TempData["ErrorMessage"]</div>
+}
+
+<!-- Filtreleme Alanı -->
+<div class="row mb-4 bg-dark bg-opacity-25 p-3 rounded border border-info border-opacity-25 mx-0">
+    <div class="col-12 px-0">
+        <form id="filterForm" asp-action="Index" method="get" class="row g-3 align-items-end">
+            <!-- ID Filtresi -->
+            <div class="col-md-1">
+                <label class="form-label text-info fw-bold small mb-1">ID</label>
+                <input type="number" name="idFilter" class="form-control px-2" value="@ViewBag.IdFilter" min="1" />
+            </div>
+
+            <!-- Eyalet (State) Filtresi -->
+            <div class="col-md-2">
+                <label class="form-label text-info fw-bold small mb-1">State</label>
+                <select id="stateFilter" name="stateFilter" class="form-select">
+                    <option value="">All</option>
+                    @if (ViewBag.States != null)
+                    {
+                        foreach (var state in ViewBag.States)
+                        {
+                            if (ViewBag.StateFilter == state)
+                            {
+                                <option value="@state" selected>@state</option>
+                            }
+                            else
+                            {
+                                <option value="@state">@state</option>
+                            }
+                        }
+                    }
+                </select>
+            </div>
+            
+            <!-- State Zip Groups Filtresi -->
+            <div class="col-md-3">
+                <label class="form-label text-info fw-bold small mb-1">State Zip Group</label>
+                <select id="zipGroupFilter" name="zipGroupFilter" class="form-select">
+                    <option value="">All</option>
+                    @if (ViewBag.ZipGroups != null)
+                    {
+                        foreach (var group in ViewBag.ZipGroups)
+                        {
+                            if (ViewBag.ZipGroupFilter == group)
+                            {
+                                <option value="@group" selected>@group</option>
+                            }
+                            else
+                            {
+                                <option value="@group">@group</option>
+                            }
+                        }
+                    }
+                </select>
+            </div>
+            
+            <!-- Zip Code Filtresi -->
+            <div class="col-md-2">
+                <label class="form-label text-info fw-bold small mb-1">Zip Code</label>
+                <input type="text" id="zipCodeFilter" name="zipCodeFilter" class="form-control" value="@ViewBag.ZipCodeFilter" />
+            </div>
+
+            <!-- Phone Filtresi -->
+            <div class="col-md-2">
+                <label class="form-label text-info fw-bold small mb-1">Phone (Cell or Home)</label>
+                <input type="text" id="phoneFilter" name="phoneFilter" class="form-control" value="@ViewBag.PhoneFilter" />
+            </div>
+
+            <!-- TR Visit Start Filtresi -->
+            <div class="col-md-2">
+                <label class="form-label text-info fw-bold small mb-1">TR Visit Start</label>
+                <input type="date" name="trVisitStart" class="form-control" value="@ViewBag.TrVisitStart" />
+            </div>
+
+            <!-- TR Visit End Filtresi -->
+            <div class="col-md-2">
+                <label class="form-label text-info fw-bold small mb-1">TR Visit End</label>
+                <input type="date" name="trVisitEnd" class="form-control" value="@ViewBag.TrVisitEnd" />
+            </div>
+
+            <!-- Snooze Filtresi -->
+            <div class="col-md-2">
+                <label class="form-label text-info fw-bold small mb-1">Snooze</label>
+                <select name="snoozeFilter" class="form-select">
+                    @if (ViewBag.SnoozeFilter == "All") { <option value="All" selected>All</option> } else { <option value="All">All</option> }
+                    @if (ViewBag.SnoozeFilter == "Snoozed") { <option value="Snoozed" selected>Snoozed</option> } else { <option value="Snoozed">Snoozed</option> }
+                    @if (ViewBag.SnoozeFilter == "Not Snoozed") { <option value="Not Snoozed" selected>Not Snoozed</option> } else { <option value="Not Snoozed">Not Snoozed</option> }
+                </select>
+            </div>
+
+            <!-- Sıralama (Sort By) -->
+            <div class="col-md-3">
+                <label class="form-label text-info fw-bold small mb-1">Sort By</label>
+                <select name="sortBy" class="form-select">
+                    @if (ViewBag.SortBy == "Default") { <option value="Default" selected>Newest Created (Default)</option> } else { <option value="Default">Newest Created (Default)</option> }
+                    @if (ViewBag.SortBy == "LeastViewed") { <option value="LeastViewed" selected>Needs Attention (Least Viewed First)</option> } else { <option value="LeastViewed">Needs Attention (Least Viewed First)</option> }
+                </select>
+            </div>
+
+            <!-- Butonlar -->
+            <div class="col-md-auto ms-auto text-end d-flex align-items-end gap-2">
+                @if(ViewBag.IdFilter != null || !string.IsNullOrEmpty((string)ViewBag.StateFilter) || !string.IsNullOrEmpty((string)ViewBag.ZipGroupFilter) || !string.IsNullOrEmpty((string)ViewBag.ZipCodeFilter) || !string.IsNullOrEmpty((string)ViewBag.TrVisitStart) || !string.IsNullOrEmpty((string)ViewBag.TrVisitEnd) || !string.IsNullOrEmpty((string)ViewBag.PhoneFilter) || ViewBag.SnoozeFilter != "All" || ViewBag.SortBy != "Default") {
+                    <a asp-action="Index" class="btn btn-outline-danger fw-bold px-4" title="Clear Filter"><i class="bi bi-x-circle"></i> Clear All Filters</a>
+                }
+                <button type="submit" class="btn btn-info text-dark fw-bold px-4"><i class="bi bi-funnel-fill"></i> Apply Filter</button>
+            </div>
+        </form>
+    </div>
+</div>
+
 <!-- Sayfalama (Pagination) -->
 @if(totalPages > 1)
 {
-    <div class="d-flex justify-content-between align-items-center mb-3 bg-dark bg-opacity-25 p-2 rounded-pill border border-info border-opacity-25 shadow-sm">
+    <div class="d-flex justify-content-between align-items-center mb-3 bg-dark bg-opacity-25 p-2 rounded-0 border border-info border-opacity-25 shadow-sm">
         <div class="text-info fw-bold small ms-3">
-            Sayfa @currentPage / @totalPages
+            Page @currentPage / @totalPages
         </div>
         
         <form asp-action="Index" method="get" class="d-flex align-items-center me-1">
+            <input type="hidden" name="idFilter" value="@ViewBag.IdFilter" />
+            <input type="hidden" name="stateFilter" value="@ViewBag.StateFilter" />
+            <input type="hidden" name="zipGroupFilter" value="@ViewBag.ZipGroupFilter" />
+            <input type="hidden" name="zipCodeFilter" value="@ViewBag.ZipCodeFilter" />
+            <input type="hidden" name="phoneFilter" value="@ViewBag.PhoneFilter" />
+            <input type="hidden" name="snoozeFilter" value="@ViewBag.SnoozeFilter" />
+            <input type="hidden" name="sortBy" value="@ViewBag.SortBy" />
+            <input type="hidden" name="trVisitStart" value="@ViewBag.TrVisitStart" />
+            <input type="hidden" name="trVisitEnd" value="@ViewBag.TrVisitEnd" />
             @if(currentPage > 1)
             {
-                <a asp-action="Index" asp-route-page="@(currentPage - 1)" class="btn btn-sm btn-info text-dark rounded-start-pill px-3 fw-bold" title="Önceki Sayfa">
+                <a asp-action="Index" asp-route-page="@(currentPage - 1)" asp-route-idFilter="@ViewBag.IdFilter" asp-route-stateFilter="@ViewBag.StateFilter" asp-route-zipGroupFilter="@ViewBag.ZipGroupFilter" asp-route-zipCodeFilter="@ViewBag.ZipCodeFilter" asp-route-phoneFilter="@ViewBag.PhoneFilter" asp-route-snoozeFilter="@ViewBag.SnoozeFilter" asp-route-sortBy="@ViewBag.SortBy" asp-route-trVisitStart="@ViewBag.TrVisitStart" asp-route-trVisitEnd="@ViewBag.TrVisitEnd" class="btn btn-sm btn-info text-dark rounded-0 px-3 fw-bold" title="Previous Page">
                     <i class="bi bi-chevron-left"></i>
                 </a>
             }
             else
             {
-                <button type="button" class="btn btn-sm btn-secondary opacity-50 rounded-start-pill px-3" disabled>
+                <button type="button" class="btn btn-sm btn-secondary opacity-50 rounded-0 px-3" disabled>
                     <i class="bi bi-chevron-left"></i>
                 </button>
             }
 
             <input type="number" name="page" class="form-control form-control-sm text-center border-info border-start-0 border-end-0 rounded-0 shadow-none fw-bold" 
                    style="width: 60px; background-color: #0b343d; color: white;" 
-                   value="@currentPage" min="1" max="@totalPages" title="Sayfa numarası yazıp Enter'a basın" />
-            <button type="submit" class="d-none">Git</button>
+                   value="@currentPage" min="1" max="@totalPages" title="Type page number and press Enter" />
+            <button type="submit" class="d-none">Go</button>
 
             @if(currentPage < totalPages)
             {
-                <a asp-action="Index" asp-route-page="@(currentPage + 1)" class="btn btn-sm btn-info text-dark rounded-end-pill px-3 fw-bold" title="Sonraki Sayfa">
+                <a asp-action="Index" asp-route-page="@(currentPage + 1)" asp-route-idFilter="@ViewBag.IdFilter" asp-route-stateFilter="@ViewBag.StateFilter" asp-route-zipGroupFilter="@ViewBag.ZipGroupFilter" asp-route-zipCodeFilter="@ViewBag.ZipCodeFilter" asp-route-phoneFilter="@ViewBag.PhoneFilter" asp-route-snoozeFilter="@ViewBag.SnoozeFilter" asp-route-sortBy="@ViewBag.SortBy" asp-route-trVisitStart="@ViewBag.TrVisitStart" asp-route-trVisitEnd="@ViewBag.TrVisitEnd" class="btn btn-sm btn-info text-dark rounded-0 px-3 fw-bold" title="Next Page">
                     <i class="bi bi-chevron-right"></i>
                 </a>
             }
             else
             {
-                <button type="button" class="btn btn-sm btn-secondary opacity-50 rounded-end-pill px-3" disabled>
+                <button type="button" class="btn btn-sm btn-secondary opacity-50 rounded-0 px-3" disabled>
                     <i class="bi bi-chevron-right"></i>
                 </button>
             }
@@ -64,38 +186,213 @@
     </div>
 }
 
-<div class="card shadow">
+<div class="card shadow border-info border-opacity-25" style="background-color: #0b343d; overflow: hidden;">
     <div class="card-body p-0 table-responsive">
-        <table class="table table-hover align-middle mb-0 text-light">
-            <thead class="table-light">
+        <table class="table table-dark table-hover align-middle mb-0 text-center" style="--bs-table-bg: transparent; --bs-table-hover-bg: rgba(255,255,255,0.05); --bs-border-color: rgba(13, 202, 240, 0.4);">
+            <thead class="text-white fw-bold" style="--bs-table-bg: rgba(7, 35, 41, 0.95); border-bottom: 2px solid rgba(13, 202, 240, 0.3);">
                 <tr>
-                    <th>Şirket</th>
-                    <th>Ad Soyad</th>
-                    <th>Tip</th>
-                    <th>Şehir / Eyalet</th>
-                    <th>Telefon</th>
-                    <th class="text-end">İşlemler</th>
+                    <th>ID</th>
+                    <th class="text-start text-nowrap">Full Name</th>
+                    <th>Level</th>
+                    <th>Snooze</th>
+                    <th>Type</th>
+                    <th>City</th>
+                    <th>State</th>
+                    <th>Zip Code</th>
+                    <th>TR Visit</th>
+                    <th>Last View</th>
+                    <th class="text-start text-nowrap">Cell Phone</th>
+                    <th class="text-start text-nowrap">Home Phone</th>
+                    <th class="text-center">Actions</th>
                 </tr>
             </thead>
-            <tbody style="background-color: #1a5b67;">
+            <tbody style="--bs-table-bg: rgba(26, 91, 103, 0.2);">
             @foreach (var item in Model)
             {
                 <tr>
-                    <td><strong>@(string.IsNullOrEmpty(item.Company) ? "-" : item.Company)</strong></td>
-                    <td>@item.FirstName @item.LastName</td>
-                    <td><span class="badge bg-secondary">@(string.IsNullOrEmpty(item.Type) ? "-" : item.Type)</span></td>
-                    <td>@item.City, @item.State</td>
-                    <td>@item.CellPhone</td>
-                    <td class="text-end">
-                        <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-sm btn-info text-white shadow-sm px-3 rounded-pill">Detaylar</a>
+                    <td><strong>@item.Id</strong></td>
+                    <td class="text-start text-nowrap">@item.FirstName @item.LastName</td>
+                    <td>
+                        @if(item.Level == "NNFF") {
+                            <span class="badge bg-danger text-white badge-fixed">NNFF</span>
+                        } else if(item.Level == "SOLD") {
+                            <span class="badge bg-success text-white badge-fixed">SOLD</span>
+                        } else if(item.Level == "HOT") {
+                            <span class="badge bg-warning text-dark badge-fixed">HOT</span>
+                        } else if(item.Level == "COLD") {
+                            <span class="badge text-white badge-fixed" style="background-color: #0ea5e9;">COLD</span>
+                        } else {
+                            <span class="badge text-dark badge-fixed" style="background: linear-gradient(135deg, #22d3ee 0%, #10b981 100%);">@(string.IsNullOrEmpty(item.Level) ? "Normal" : item.Level)</span>
+                        }
+                    </td>
+                    <td>
+                        @if(item.IsSnoozed) {
+                            <span class="badge text-dark badge-fixed" style="background-color: #f59e0b;">Snoozed</span>
+                        } else {
+                            <span class="badge bg-secondary text-white badge-fixed">Not Snoozed</span>
+                        }
+                    </td>
+                    <td><span class="badge text-white badge-fixed" style="background-color: #8b5cf6;">@(string.IsNullOrEmpty(item.Type) ? "-" : item.Type)</span></td>
+                    <td>@item.City</td>
+                    <td>@item.State</td>
+                    <td>@item.ZipCode</td>
+                    <td>@(item.TrVisit.HasValue ? item.TrVisit.Value.ToString("dd MMM yyyy", new System.Globalization.CultureInfo("en-US")) : "-")</td>
+                    <td class="small">@(item.LastViewedAt.HasValue ? item.LastViewedAt.Value.ToString("dd MMM yyyy HH:mm", new System.Globalization.CultureInfo("en-US")) : "-")</td>
+                    <td class="text-start text-nowrap">@item.CellPhone</td>
+                    <td class="text-start text-nowrap">@item.HomePhone</td>
+                    <td class="text-center text-nowrap">
+                        <button type="button" class="btn btn-sm btn-snooze-toggle @(item.IsSnoozed ? "btn-warning text-dark" : "btn-secondary text-white") shadow-sm px-2 rounded-0 me-1" 
+                                data-id="@item.Id" 
+                                data-snoozed="@(item.IsSnoozed ? "true" : "false")" 
+                                title="@(item.IsSnoozed ? "Wake Up (Remove Snooze)" : "Snooze (Put to Sleep)")">
+                            <i class="bi @(item.IsSnoozed ? "bi-moon-stars-fill" : "bi-moon")"></i>
+                        </button>
+                        <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-sm btn-info text-white shadow-sm px-3 rounded-0">Details</a>
                     </td>
                 </tr>
             }
             @if(!Model.Any()) {
-                <tr><td colspan="6" class="text-center py-4 text-white-50">Kayıtlı müşteri bulunamadı.</td></tr>
+                <tr><td colspan="11" class="text-center py-4 text-white-50">No customers found.</td></tr>
             }
             </tbody>
         </table>
     </div>
-    
 </div>
+
+@section Scripts {
+    <!-- Tom Select (Modern Dropdown Kütüphanesi) -->
+    <link href="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/css/tom-select.bootstrap5.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/js/tom-select.complete.min.js"></script>
+    <!-- IMask Kütüphanesi -->
+    <script src="https://unpkg.com/imask"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            // Tom Select'i başlat
+            new TomSelect('#stateFilter', {
+                create: false,
+                sortField: { field: "text", direction: "asc" }
+            });
+
+            new TomSelect('#zipGroupFilter', {
+                create: false,
+                sortField: { field: "text", direction: "asc" }
+            });
+
+            // AJAX Snooze Toggle
+            document.querySelectorAll('.btn-snooze-toggle').forEach(btn => {
+                btn.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    const customerId = this.getAttribute('data-id');
+                    const isSnoozed = this.getAttribute('data-snoozed') === 'true';
+                    const newSnoozeState = !isSnoozed;
+                    
+                    fetch('/Customer/ToggleSnooze', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/x-www-form-urlencoded',
+                            'X-Requested-With': 'XMLHttpRequest'
+                        },
+                        body: `id=${customerId}&isSnoozed=${newSnoozeState}`
+                    })
+                    .then(response => response.json())
+                    .then(data => {
+                        if(data.success) {
+                            // Update button
+                            this.setAttribute('data-snoozed', newSnoozeState ? 'true' : 'false');
+                            this.title = newSnoozeState ? 'Wake Up (Remove Snooze)' : 'Snooze (Put to Sleep)';
+                            
+                            const icon = this.querySelector('i');
+                            if(newSnoozeState) {
+                                this.classList.remove('btn-secondary', 'text-white');
+                                this.classList.add('btn-warning', 'text-dark');
+                                icon.className = 'bi bi-moon-stars-fill';
+                            } else {
+                                this.classList.remove('btn-warning', 'text-dark');
+                                this.classList.add('btn-secondary', 'text-white');
+                                icon.className = 'bi bi-moon';
+                            }
+                            
+                            // Update Status Badge in row
+                            const tr = this.closest('tr');
+                            const badgeCell = tr.querySelectorAll('td')[3]; // 4th column is Snooze
+                            if(newSnoozeState) {
+                                badgeCell.innerHTML = '<span class="badge bg-warning text-dark">Snoozed</span>';
+                            } else {
+                                badgeCell.innerHTML = '<span class="badge bg-secondary">Not Snoozed</span>';
+                            }
+                        }
+                    });
+                });
+            });
+            
+            // Koyu tema uyumluluğu için CSS enjeksiyonu
+            const style = document.createElement('style');
+            style.innerHTML = `
+                .table-hover tbody tr:hover td {
+                    background-color: rgba(255, 255, 255, 0.1) !important;
+                }
+                /* Satır altı çizgilerini zorunlu belirgin yap ve yazıların kaymasını engelle */
+                .table-dark tbody td {
+                    border-bottom: 1px solid rgba(13, 202, 240, 0.8) !important;
+                    white-space: nowrap !important;
+                }
+                /* Pill standart boyutu (Kompakt görünüm için biraz küçültüldü) */
+                .badge-fixed {
+                    width: 85px;
+                    display: inline-block;
+                    text-align: center;
+                    white-space: nowrap;
+                    overflow: hidden;
+                    text-overflow: ellipsis;
+                }
+                .ts-control, .ts-wrapper.single.input-active .ts-control {
+                    background-color: #0b343d !important;
+                    border: 1px solid #17a2b8 !important;
+                    color: white !important;
+                    border-radius: 6px;
+                }
+                .ts-dropdown, .ts-control, .ts-dropdown-content {
+                    background-color: #164e58 !important;
+                    color: white !important;
+                    border: 1px solid #17a2b8 !important;
+                    border-radius: 6px;
+                }
+                .ts-dropdown .option:hover, .ts-dropdown .active {
+                    background-color: #17a2b8 !important;
+                    color: #000 !important;
+                }
+                .ts-control input {
+                    color: white !important;
+                }
+            `;
+            document.head.appendChild(style);
+
+            // Tarih Doğrulaması (Client-side)
+            const filterForm = document.getElementById('filterForm');
+            if (filterForm) {
+                filterForm.addEventListener('submit', function (e) {
+                    const startInput = document.querySelector('input[name="trVisitStart"]').value;
+                    const endInput = document.querySelector('input[name="trVisitEnd"]').value;
+
+                    if (startInput && endInput) {
+                        const startDate = new Date(startInput);
+                        const endDate = new Date(endInput);
+
+                        if (startDate > endDate) {
+                            e.preventDefault(); // Formun gönderilmesini durdur
+                            alert("TR Visit Start date cannot be after the End date!");
+                        }
+                    }
+                });
+            }
+
+            // Telefon Numarası Formatı (Mask)
+            const phoneInput = document.getElementById('phoneFilter');
+            if (phoneInput) {
+                IMask(phoneInput, {
+                    mask: '(000) 000-0000'
+                });
+            }
+        });
+    </script>
+}

@@ -1,7 +1,7 @@
 @using System.Security.Claims
 @model CRMProject.Models.Customer
 @{
-    ViewData["Title"] = "Müşteri Profili";
+    ViewData["Title"] = "Customer Profile";
     var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
     bool isAdmin = User.IsInRole("Admin");
 }
@@ -102,6 +102,15 @@
         font-size: 0.85rem;
         color: #cbd5e1;
     }
+
+    .timeline-header .btn {
+        transition: all 0.2s ease-in-out;
+    }
+    
+    .timeline-header .btn:hover {
+        transform: scale(1.15);
+        filter: brightness(1.2);
+    }
     
     .timeline-body {
         padding: 15px;
@@ -114,10 +123,20 @@
         font-weight: bold;
         border: none;
         padding: 5px 20px;
+        transition: all 0.2s ease-in-out;
     }
     
     .btn-save:hover {
         background-color: #06b6d4;
+        transform: scale(1.1);
+    }
+
+    .btn-timeline-add {
+        transition: all 0.2s ease-in-out;
+    }
+    .btn-timeline-add:hover {
+        transform: scale(1.1);
+        filter: brightness(1.2);
     }
 </style>
 
@@ -126,30 +145,30 @@
         <h2 class="text-white">@(string.IsNullOrEmpty(Model.FirstName) && string.IsNullOrEmpty(Model.LastName) ? "NONE" : $"{Model.FirstName} {Model.LastName}") <span class="text-info fs-4 ms-2">@(string.IsNullOrEmpty(Model.Company) ? "" : Model.Company)</span></h2>
         
         <!-- YENİ NAVİGASYON ALANI -->
-        <div class="d-flex align-items-center rounded-pill p-1 shadow-sm" style="background-color: #0b343d; border: 1px solid rgba(34,211,238,0.3);">
+        <div class="d-flex align-items-center rounded-0 p-1 shadow-sm" style="background-color: #0b343d; border: 1px solid rgba(34,211,238,0.3);">
             @if (ViewBag.PrevId != null)
             {
-                <a asp-action="Details" asp-route-id="@ViewBag.PrevId" class="btn btn-sm btn-info rounded-circle text-dark d-flex justify-content-center align-items-center" style="width: 32px; height: 32px;" title="Önceki Müşteri"><i class="bi bi-chevron-left fw-bold"></i></a>
+                <a asp-action="Details" asp-route-id="@ViewBag.PrevId" class="btn btn-sm btn-info rounded-0 text-dark d-flex justify-content-center align-items-center" style="width: 32px; height: 32px;" title="Previous Customer"><i class="bi bi-chevron-left fw-bold"></i></a>
             }
             else
             {
-                <div class="btn btn-sm btn-secondary rounded-circle d-flex justify-content-center align-items-center opacity-25" style="width: 32px; height: 32px;"><i class="bi bi-chevron-left"></i></div>
+                <div class="btn btn-sm btn-secondary rounded-0 d-flex justify-content-center align-items-center opacity-25" style="width: 32px; height: 32px;"><i class="bi bi-chevron-left"></i></div>
             }
             
             <form id="quickSearchForm" class="d-flex m-0 px-3 align-items-center" onsubmit="event.preventDefault(); window.location.href='/Customer/Details/' + document.getElementById('quickSearchId').value;">
                 <span class="text-info fw-bold me-2 small">ID:</span>
                 <input type="number" id="quickSearchId" class="form-control form-control-sm text-center fw-bold border-0 bg-transparent shadow-none p-0" 
-                       style="width: 50px; font-size: 1.1rem; color: #fff !important;" value="@Model.Id" title="ID yazıp Enter'a basın" required>
+                       style="width: 50px; font-size: 1.1rem; color: #fff !important;" value="@Model.Id" title="Type ID and press Enter" required>
                 <button type="submit" class="d-none">Git</button>
             </form>
 
             @if (ViewBag.NextId != null)
             {
-                <a asp-action="Details" asp-route-id="@ViewBag.NextId" class="btn btn-sm btn-info rounded-circle text-dark d-flex justify-content-center align-items-center" style="width: 32px; height: 32px;" title="Sonraki Müşteri"><i class="bi bi-chevron-right fw-bold"></i></a>
+                <a asp-action="Details" asp-route-id="@ViewBag.NextId" class="btn btn-sm btn-info rounded-0 text-dark d-flex justify-content-center align-items-center" style="width: 32px; height: 32px;" title="Next Customer"><i class="bi bi-chevron-right fw-bold"></i></a>
             }
             else
             {
-                <div class="btn btn-sm btn-secondary rounded-circle d-flex justify-content-center align-items-center opacity-25" style="width: 32px; height: 32px;"><i class="bi bi-chevron-right"></i></div>
+                <div class="btn btn-sm btn-secondary rounded-0 d-flex justify-content-center align-items-center opacity-25" style="width: 32px; height: 32px;"><i class="bi bi-chevron-right"></i></div>
             }
         </div>
     </div>
@@ -157,31 +176,55 @@
     <div class="row">
         <!-- SOL SÜTUN -->
         <div class="col-lg-4 mb-4">
+            <!-- Level Toggle Butonları -->
+            <div class="d-inline-flex mb-3 border border-info border-opacity-50 rounded" style="background-color: #0b343d; padding: 2px;">
+                <button type="button" class="btn px-3 fw-bold level-toggle-btn @(Model.Level == "Normal" || string.IsNullOrEmpty(Model.Level) ? "btn-info text-dark" : "btn-outline-info text-info border-0")" 
+                        style="font-size: 0.75rem; padding: 2px 0;" data-level="Normal" data-customer-id="@Model.Id">Normal</button>
+                <button type="button" class="btn px-3 fw-bold level-toggle-btn @(Model.Level == "NNFF" ? "btn-danger text-white" : "btn-outline-danger text-danger border-0")" 
+                        style="font-size: 0.75rem; padding: 2px 0;" data-level="NNFF" data-customer-id="@Model.Id">NNFF</button>
+            </div>
+
+            <!-- Snooze Toggle Butonları -->
+            <form asp-action="ToggleSnooze" asp-route-id="@Model.Id" method="post" class="d-inline-flex mb-3 border border-warning border-opacity-50 rounded ms-2" style="background-color: #0b343d; padding: 2px;">
+                <button type="submit" name="isSnoozed" value="true" class="btn px-3 fw-bold @(Model.IsSnoozed ? "btn-warning text-dark" : "btn-outline-warning text-warning border-0")" 
+                        style="font-size: 0.75rem; padding: 2px 0;">Snoozed</button>
+                <button type="submit" name="isSnoozed" value="false" class="btn px-3 fw-bold @(!Model.IsSnoozed ? "btn-secondary text-white" : "btn-outline-secondary text-secondary border-0")" 
+                        style="font-size: 0.75rem; padding: 2px 0;">Not Snoozed</button>
+            </form>
+
             <div class="profile-card mb-4">
                 
                 <div class="info-row">
                     <div class="info-label">ID</div>
                     <div class="info-value">@Model.Id</div>
                 </div>
-                
-                <div class="info-row">
-                    <div class="info-label">PHOTO</div>
-                    <div class="info-value">
-                        @(string.IsNullOrEmpty(Model.PhotoPath) ? "NONE" : Model.PhotoPath)
-                    </div>
-                </div>
 
                 <div class="info-row">
                     <div class="info-label">NAME & CO</div>
                     <div class="info-value">
                         <span>@(string.IsNullOrEmpty(Model.FirstName) ? "NONE" : Model.FirstName) @(string.IsNullOrEmpty(Model.LastName) ? "" : Model.LastName) - @(string.IsNullOrEmpty(Model.Company) ? "NONE" : Model.Company)</span>
-                        <i class="bi bi-copy action-icon" title="Kopyala" onclick="navigator.clipboard.writeText('@Model.FirstName @Model.LastName')"></i>
+                        <i class="bi bi-copy action-icon" title="Copy" onclick="navigator.clipboard.writeText('@Model.FirstName @Model.LastName')"></i>
                     </div>
                 </div>
 
                 <div class="info-row">
                     <div class="info-label">LEVEL</div>
-                    <div class="info-value">@(string.IsNullOrEmpty(Model.Level) ? "NONE" : Model.Level)</div>
+                    <div class="info-value">
+                        <span id="customerLevelDisplay" class="fw-bold @(Model.Level == "NNFF" ? "text-danger" : (Model.Level == "SOLD" ? "text-success" : (Model.Level == "HOT" ? "text-warning" : "text-info")))">
+                            @(string.IsNullOrEmpty(Model.Level) ? "Normal" : Model.Level)
+                        </span>
+                    </div>
+                </div>
+                
+                <div class="info-row">
+                    <div class="info-label">SNOOZE</div>
+                    <div class="info-value">
+                        @if (Model.IsSnoozed) {
+                            <span class="text-warning fw-bold">Snoozed</span>
+                        } else {
+                            <span class="text-secondary">Not Snoozed</span>
+                        }
+                    </div>
                 </div>
                 
                 <div class="info-row">
@@ -193,7 +236,7 @@
                     <div class="info-label">CELL PHONE</div>
                     <div class="info-value">
                         <span>@(string.IsNullOrEmpty(Model.CellPhone) ? "NONE" : Model.CellPhone)</span>
-                        <i class="bi bi-telephone action-icon" title="Ara" onclick="window.location.href='tel:@Model.CellPhone'"></i>
+                        <i class="bi bi-telephone action-icon" title="Call" onclick="window.location.href='tel:@Model.CellPhone'"></i>
                     </div>
                 </div>
                 
@@ -234,6 +277,16 @@
                     <div class="info-value">@(string.IsNullOrEmpty(Model.PassedBy) ? "NONE" : Model.PassedBy)</div>
                 </div>
 
+                <div class="info-row">
+                    <div class="info-label">PURCHASE</div>
+                    <div class="info-value">@(string.IsNullOrEmpty(Model.Purchase) ? "NONE" : Model.Purchase)</div>
+                </div>
+
+                <div class="info-row">
+                    <div class="info-label">TR VISIT</div>
+                    <div class="info-value">@(Model.TrVisit.HasValue ? Model.TrVisit.Value.ToString("dd MMM yyyy", new System.Globalization.CultureInfo("en-US")) : "NONE")</div>
+                </div>
+
             </div>
 
             <!-- Google Maps Embed -->
@@ -242,7 +295,7 @@
                 if (string.IsNullOrEmpty(mapQuery)) mapQuery = "Istanbul, Turkey"; // Fallback
             }
             <div class="card shadow-sm border-0 bg-transparent rounded overflow-hidden">
-                <a href="https://maps.google.com/?q=@mapQuery" target="_blank" title="Google Haritalar'da Aç" class="d-block" style="cursor: pointer;">
+                <a href="https://maps.google.com/?q=@mapQuery" target="_blank" title="Open in Google Maps" class="d-block" style="cursor: pointer;">
                     <iframe 
                         width="100%" 
                         height="250" 
@@ -260,13 +313,24 @@
         <div class="col-lg-8">
             
             <!-- Not Ekleme Alanı -->
-            <div class="note-input-area">
+            <div class="note-input-area mb-4">
                 <form asp-action="AddNote" method="post">
                     <input type="hidden" name="customerId" value="@Model.Id" />
-                    <textarea name="noteText" class="form-control note-textarea" rows="4" placeholder="Add your note here..." required></textarea>
                     
-                    <div class="note-action-bar">
-                        <button type="submit" class="btn btn-save rounded-pill px-4">SAVE</button>
+                    <!-- Hızlı Not Butonları -->
+                    <div class="mb-2 d-flex flex-wrap gap-2">
+                        <button type="button" class="btn btn-sm btn-outline-info rounded-1 fw-bold quick-note-btn">#Home</button>
+                        <button type="button" class="btn btn-sm btn-outline-info rounded-1 fw-bold quick-note-btn">#Work</button>
+                        <button type="button" class="btn btn-sm btn-outline-info rounded-1 fw-bold quick-note-btn">#Cell Hung Up</button>
+                        <button type="button" class="btn btn-sm btn-outline-warning rounded-1 fw-bold quick-note-btn">Not interested</button>
+                        <button type="button" class="btn btn-sm btn-outline-warning rounded-1 fw-bold quick-note-btn">Thank you wrong number</button>
+                        <button type="button" class="btn btn-sm btn-outline-danger rounded-1 fw-bold quick-note-btn">Disconnect</button>
+                    </div>
+
+                    <textarea id="mainNoteTextarea" name="noteText" class="form-control note-textarea" rows="4" placeholder="Add your note here..." required></textarea>
+                    
+                    <div class="note-action-bar mt-2">
+                        <button type="submit" class="btn btn-save rounded-0 px-4">SAVE</button>
                     </div>
                 </form>
             </div>
@@ -275,10 +339,10 @@
             <div class="d-flex justify-content-between align-items-center mb-3">
                 <h5 class="text-white mb-0"><i class="bi bi-clock-history me-2"></i> Timeline & Activity</h5>
                 <div>
-                    <a asp-controller="Termin" asp-action="Create" asp-route-customerId="@Model.Id" class="btn btn-sm btn-outline-warning rounded-pill px-3 me-2">
+                    <a asp-controller="Termin" asp-action="Create" asp-route-customerId="@Model.Id" class="btn btn-sm btn-outline-warning btn-timeline-add rounded-0 px-3 me-2">
                         <i class="bi bi-plus-lg"></i> Termin
                     </a>
-                    <a asp-controller="Reminder" asp-action="Create" asp-route-customerId="@Model.Id" class="btn btn-sm btn-outline-info rounded-pill px-3">
+                    <a asp-controller="Reminder" asp-action="Create" asp-route-customerId="@Model.Id" class="btn btn-sm btn-outline-info btn-timeline-add rounded-0 px-3">
                         <i class="bi bi-plus-lg"></i> Reminder
                     </a>
                 </div>
@@ -290,21 +354,21 @@
                 {
                     foreach(var note in Model.Notes)
                     {
-                        timelineItems.Add(new { Type = "Note", Item = note, Date = note.CreatedAt });
+                        timelineItems.Add(new { Type = "Note", Item = note, Date = note.UpdatedAt ?? note.CreatedAt });
                     }
                 }
                 if (Model.Reminders != null)
                 {
                     foreach(var reminder in Model.Reminders)
                     {
-                        timelineItems.Add(new { Type = "Reminder", Item = reminder, Date = reminder.CreatedAt });
+                        timelineItems.Add(new { Type = "Reminder", Item = reminder, Date = reminder.UpdatedAt ?? reminder.CreatedAt });
                     }
                 }
                 if (Model.Termins != null)
                 {
                     foreach(var termin in Model.Termins)
                     {
-                        timelineItems.Add(new { Type = "Termin", Item = termin, Date = termin.CreatedAt });
+                        timelineItems.Add(new { Type = "Termin", Item = termin, Date = termin.UpdatedAt ?? termin.CreatedAt });
                     }
                 }
                 var sortedTimeline = timelineItems.OrderByDescending(x => x.Date).ToList();
@@ -321,23 +385,23 @@
                             <div class="timeline-header">
                                 <div>
                                     <i class="bi bi-chat-left-text me-1 text-info"></i> 
-                                    <strong>@(note.AppUser != null ? note.AppUser.FirstName + " " + note.AppUser.LastName : "Bilinmeyen Kullanıcı")</strong> 
-                                    <span class="ms-2 opacity-75">tarafından @note.CreatedAt.ToString("dd MMM yyyy - HH:mm") zamanında oluşturuldu</span>
+                                    <strong>@(note.AppUser != null ? note.AppUser.FirstName + " " + note.AppUser.LastName : "Unknown User")</strong> 
+                                    <span class="ms-2 opacity-75">created on @note.CreatedAt.ToString("dd MMM yyyy - HH:mm")</span>
                                 </div>
                                 <div>
                                     @if (note.AppUserId == currentUserId)
                                     {
-                                        <a href="javascript:void(0);" onclick="toggleEdit(@note.Id)" class="text-decoration-none me-2">
-                                            <i class="bi bi-pencil-square action-icon" title="Düzenle"></i>
+                                        <a href="javascript:void(0);" onclick="toggleEdit(@note.Id)" class="btn btn-sm btn-info text-white shadow-sm rounded-0 px-2 py-1 me-1" title="Edit">
+                                            <i class="bi bi-pencil"></i>
                                         </a>
                                     }
                                     @if (isAdmin || note.AppUserId == currentUserId)
                                     {
-                                        <form asp-action="DeleteNote" method="post" class="d-inline" onsubmit="return confirm('Bu notu silmek istediğinize emin misiniz?');">
+                                        <form asp-action="DeleteNote" method="post" class="d-inline" onsubmit="return confirm('Are you sure you want to delete this note?');">
                                             <input type="hidden" name="noteId" value="@note.Id" />
                                             <input type="hidden" name="customerId" value="@Model.Id" />
-                                            <button type="submit" class="btn btn-link p-0 border-0 text-danger" title="Sil">
-                                                <i class="bi bi-trash action-icon text-danger"></i>
+                                            <button type="submit" class="btn btn-sm btn-danger text-white shadow-sm rounded-0 px-2 py-1" title="Delete">
+                                                <i class="bi bi-trash"></i>
                                             </button>
                                         </form>
                                     }
@@ -345,6 +409,12 @@
                             </div>
                             <div class="timeline-body">
                                 <div id="note-text-@note.Id" style="white-space: pre-wrap;">@note.NoteText</div>
+                                @if(note.UpdatedAt.HasValue)
+                                {
+                                    <div class="mt-2 text-end text-white-50" style="font-size: 0.75rem;">
+                                        <i class="bi bi-pencil-square me-1"></i> Edited: @note.UpdatedAt.Value.ToString("dd MMM yyyy - HH:mm")
+                                    </div>
+                                }
                                 @if (note.AppUserId == currentUserId)
                                 {
                                     <form id="edit-form-@note.Id" asp-action="EditNote" method="post" class="d-none mt-2">
@@ -352,8 +422,8 @@
                                         <input type="hidden" name="customerId" value="@Model.Id" />
                                         <textarea name="updatedText" class="form-control mb-2" rows="3" style="background-color: white; color: black;" required>@note.NoteText</textarea>
                                         <div class="text-end">
-                                            <button type="button" class="btn btn-sm btn-secondary rounded-pill me-2 px-3" onclick="toggleEdit(@note.Id)">İptal</button>
-                                            <button type="submit" class="btn btn-sm btn-success rounded-pill px-3">Güncelle</button>
+                                            <button type="button" class="btn btn-sm btn-outline-info btn-timeline-add rounded-0 me-2 px-3" onclick="toggleEdit(@note.Id)">Cancel</button>
+                                            <button type="submit" class="btn btn-sm btn-info text-white shadow-sm btn-timeline-add rounded-0 px-3">Update</button>
                                         </div>
                                     </form>
                                 }
@@ -363,25 +433,37 @@
                     else if (entry.Type == "Reminder")
                     {
                         CRMProject.Models.Reminder reminder = entry.Item;
-                        <div class="timeline-card" style="border-left: 4px solid #f59e0b;">
-                            <div class="timeline-header" style="background-color: #0f3f4a;">
+                        <div class="timeline-card" style="border-left: 4px solid #3b82f6;">
+                            <div class="timeline-header" style="background-color: #172554;">
                                 <div>
-                                    <i class="bi bi-bell-fill me-1" style="color: #f59e0b;"></i> 
-                                    <strong>@(reminder.AppUser != null ? reminder.AppUser.FirstName + " " + reminder.AppUser.LastName : "Bilinmeyen Kullanıcı")</strong> 
-                                    <span class="ms-2 opacity-75">tarafından @reminder.CreatedAt.ToString("dd MMM yyyy - HH:mm") zamanında oluşturuldu</span>
+                                    <i class="bi bi-bell-fill me-1" style="color: #3b82f6;"></i> 
+                                    <strong>@(reminder.AppUser != null ? reminder.AppUser.FirstName + " " + reminder.AppUser.LastName : "Unknown User")</strong> 
+                                    <span class="ms-2 opacity-75">created on @reminder.CreatedAt.ToString("dd MMM yyyy - HH:mm")</span>
                                 </div>
                                 <div>
                                     @if (reminder.AppUserId == currentUserId)
                                     {
-                                        <a asp-controller="Reminder" asp-action="Edit" asp-route-id="@reminder.Id" class="text-decoration-none me-2">
-                                            <i class="bi bi-pencil-square action-icon" title="Düzenle"></i>
-                                        </a>
-                                        <form asp-controller="Reminder" asp-action="Delete" method="post" class="d-inline" onsubmit="return confirm('Bu hatırlatıcıyı silmek istediğinize emin misiniz?');">
-                                            <input type="hidden" name="id" value="@reminder.Id" />
-                                            <button type="submit" class="btn btn-link p-0 border-0 text-danger" title="Sil">
-                                                <i class="bi bi-trash action-icon text-danger"></i>
+                                        if (reminder.Status == "Completed")
+                                        {
+                                            <button class="btn btn-sm btn-secondary text-white rounded-0 px-2 py-1 me-1 opacity-50" disabled title="Cannot edit completed reminder">
+                                                <i class="bi bi-pencil"></i>
                                             </button>
-                                        </form>
+                                            <button class="btn btn-sm btn-secondary text-white rounded-0 px-2 py-1 opacity-50" disabled title="Cannot delete completed reminder">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        }
+                                        else
+                                        {
+                                            <a asp-controller="Reminder" asp-action="Edit" asp-route-id="@reminder.Id" class="btn btn-sm btn-info text-white shadow-sm rounded-0 px-2 py-1 me-1" title="Edit">
+                                                <i class="bi bi-pencil"></i>
+                                            </a>
+                                            <form asp-controller="Reminder" asp-action="Delete" method="post" class="d-inline" onsubmit="return confirm('Are you sure you want to delete this reminder?');">
+                                                <input type="hidden" name="id" value="@reminder.Id" />
+                                                <button type="submit" class="btn btn-sm btn-danger text-white shadow-sm rounded-0 px-2 py-1" title="Delete">
+                                                    <i class="bi bi-trash"></i>
+                                                </button>
+                                            </form>
+                                        }
                                     }
                                 </div>
                             </div>
@@ -391,7 +473,7 @@
                                         <span class="text-info fw-bold small">DATE:</span> <span class="text-white">@reminder.CallDate.ToString("dd MMM yyyy")</span>
                                     </div>
                                     <div class="col-md-4">
-                                        <span class="text-info fw-bold small">TIME:</span> <span class="text-white">@reminder.CallTime.ToString(@"hh\:mm")</span>
+                                        <span class="text-info fw-bold small">TIME:</span> <span class="text-white">@($"{reminder.CallTime.Hours:D2}:{reminder.CallTime.Minutes:D2}")</span>
                                     </div>
                                     <div class="col-md-4">
                                         <span class="text-info fw-bold small">STATUS:</span> 
@@ -404,14 +486,14 @@
                                         <span class="badge @badgeClass">@reminder.Status</span>
                                     </div>
                                 </div>
-                                <div class="p-2 rounded mt-2" style="background-color: rgba(0,0,0,0.15); border-left: 2px solid #22d3ee;">
+                                <div class="p-2 rounded mt-2" style="background-color: rgba(0,0,0,0.15); border-left: 2px solid #3b82f6;">
                                     <span style="white-space: pre-wrap;">@reminder.Note</span>
                                 </div>
                                 
                                 @if (reminder.UpdatedAt != null)
                                 {
                                     <div class="mt-3 text-end" style="font-size: 0.8rem; color: #cbd5e1; font-style: italic;">
-                                        <i class="bi bi-pencil me-1"></i>Son güncellenme: @reminder.UpdatedAt.Value.ToString("dd MMM yyyy - HH:mm")
+                                        <i class="bi bi-pencil me-1"></i>Last updated: @reminder.UpdatedAt.Value.ToString("dd MMM yyyy - HH:mm")
                                     </div>
                                 }
                             </div>
@@ -420,23 +502,23 @@
                     else if (entry.Type == "Termin")
                     {
                         CRMProject.Models.Termin termin = entry.Item;
-                        <div class="timeline-card" style="border-left: 4px solid #10b981;">
-                            <div class="timeline-header" style="background-color: #064e3b;">
+                        <div class="timeline-card" style="border-left: 4px solid #f59e0b;">
+                            <div class="timeline-header" style="background-color: #452a09;">
                                 <div>
-                                    <i class="bi bi-geo-alt-fill me-1" style="color: #10b981;"></i> 
-                                    <strong>@(termin.AppUser != null ? termin.AppUser.FirstName + " " + termin.AppUser.LastName : "Bilinmeyen Kullanıcı")</strong> 
-                                    <span class="ms-2 opacity-75">tarafından @termin.CreatedAt.ToString("dd MMM yyyy - HH:mm") zamanında termin (ziyaret) oluşturuldu</span>
+                                    <i class="bi bi-geo-alt-fill me-1" style="color: #f59e0b;"></i> 
+                                    <strong>@(termin.AppUser != null ? termin.AppUser.FirstName + " " + termin.AppUser.LastName : "Unknown User")</strong> 
+                                    <span class="ms-2 opacity-75">created termin (visit) on @termin.CreatedAt.ToString("dd MMM yyyy - HH:mm")</span>
                                 </div>
                                 <div>
                                     @if (termin.AppUserId == currentUserId)
                                     {
-                                        <a asp-controller="Termin" asp-action="Edit" asp-route-id="@termin.Id" class="text-decoration-none me-2">
-                                            <i class="bi bi-pencil-square action-icon" title="Düzenle"></i>
+                                        <a asp-controller="Termin" asp-action="Edit" asp-route-id="@termin.Id" class="btn btn-sm btn-info text-white shadow-sm rounded-0 px-2 py-1 me-1" title="Edit">
+                                            <i class="bi bi-pencil"></i>
                                         </a>
-                                        <form asp-controller="Termin" asp-action="Delete" method="post" class="d-inline" onsubmit="return confirm('Bu termini silmek istediğinize emin misiniz?');">
+                                        <form asp-controller="Termin" asp-action="Delete" method="post" class="d-inline" onsubmit="return confirm('Are you sure you want to delete this termin?');">
                                             <input type="hidden" name="id" value="@termin.Id" />
-                                            <button type="submit" class="btn btn-link p-0 border-0 text-danger" title="Sil">
-                                                <i class="bi bi-trash action-icon text-danger"></i>
+                                            <button type="submit" class="btn btn-sm btn-danger text-white shadow-sm rounded-0 px-2 py-1" title="Delete">
+                                                <i class="bi bi-trash"></i>
                                             </button>
                                         </form>
                                     }
@@ -445,38 +527,48 @@
                             <div class="timeline-body">
                                 <div class="row mb-3">
                                     <div class="col-md-4">
-                                        <span class="text-success fw-bold small">TERMİN DATE:</span> <span class="text-white">@termin.TerminDate.ToString("dd MMM yyyy")</span>
+                                        <span class="text-warning fw-bold small">TERMİN DATE:</span> <span class="text-white">@termin.TerminDate.ToString("dd MMM yyyy")</span>
                                     </div>
                                     <div class="col-md-4">
-                                        <span class="text-success fw-bold small">TERMİN TIME:</span> <span class="text-white">@termin.TerminTime.ToString(@"hh\:mm")</span>
+                                        <span class="text-warning fw-bold small">TERMİN TIME:</span> <span class="text-white">@($"{termin.TerminTime.Hours:D2}:{termin.TerminTime.Minutes:D2}")</span>
                                     </div>
                                     <div class="col-md-4">
-                                        <span class="text-success fw-bold small">SALESMAN:</span> 
-                                        <span class="badge bg-success text-white">@(termin.SalesmanTruck != null ? termin.SalesmanTruck.FirstName + " " + termin.SalesmanTruck.LastName : "Atanmadı")</span>
+                                        <span class="text-warning fw-bold small">SALESMAN:</span> 
+                                        <span class="badge bg-warning text-dark">@(termin.SalesmanTruck != null ? termin.SalesmanTruck.FirstName + " " + termin.SalesmanTruck.LastName : "Unassigned")</span>
                                     </div>
                                 </div>
                                 
                                 <div class="row mb-3">
                                     <div class="col-12">
-                                        <span class="text-success fw-bold small mb-1 d-block">MEETING POINT:</span>
+                                        <span class="text-warning fw-bold small mb-1 d-block">MEETING POINT:</span>
                                         @if (termin.UseAccountLocation)
                                         {
-                                            <div class="p-2 border border-success rounded text-white bg-dark bg-opacity-25 small">
-                                                <i class="bi bi-building me-1 text-success mb-1 d-block"></i> 
-                                                <span class="text-white-50 fw-bold">Address:</span> @Model.Address 
-                                                <span class="text-white-50 fw-bold ms-2">City:</span> @Model.City 
-                                                <span class="text-white-50 fw-bold ms-2">State:</span> @Model.State 
-                                                <span class="text-white-50 fw-bold ms-2">ZipCode:</span> @Model.ZipCode
+                                            <div class="p-2 border border-warning rounded-0 text-white bg-dark bg-opacity-25 small">
+                                                <i class="bi bi-building me-1 text-warning mb-1 d-block"></i> 
+                                                <div>
+                                                    <span class="text-white-50 fw-bold">Address:</span> @Model.Address 
+                                                    <span class="text-white-50 fw-bold ms-2">City:</span> @Model.City 
+                                                    <span class="text-white-50 fw-bold ms-2">State:</span> @Model.State 
+                                                    <span class="text-white-50 fw-bold ms-2">ZipCode:</span> @Model.ZipCode
+                                                </div>
+                                                <div class="mt-2 pt-2 border-top border-secondary border-opacity-50 text-warning user-select-all" style="cursor: text;" title="Click to copy">
+                                                    @Model.Address @Model.City @Model.State @Model.ZipCode
+                                                </div>
                                             </div>
                                         }
                                         else
                                         {
-                                            <div class="p-2 border border-success rounded text-white bg-dark bg-opacity-25 small">
-                                                <i class="bi bi-pin-map me-1 text-success mb-1 d-block"></i> 
-                                                <span class="text-white-50 fw-bold">Address:</span> @termin.OtherAddress 
-                                                <span class="text-white-50 fw-bold ms-2">City:</span> @termin.OtherCity 
-                                                <span class="text-white-50 fw-bold ms-2">State:</span> @termin.OtherState 
-                                                <span class="text-white-50 fw-bold ms-2">ZipCode:</span> @termin.OtherZipCode
+                                            <div class="p-2 border border-warning rounded-0 text-white bg-dark bg-opacity-25 small">
+                                                <i class="bi bi-pin-map me-1 text-warning mb-1 d-block"></i> 
+                                                <div>
+                                                    <span class="text-white-50 fw-bold">Address:</span> @termin.OtherAddress 
+                                                    <span class="text-white-50 fw-bold ms-2">City:</span> @termin.OtherCity 
+                                                    <span class="text-white-50 fw-bold ms-2">State:</span> @termin.OtherState 
+                                                    <span class="text-white-50 fw-bold ms-2">ZipCode:</span> @termin.OtherZipCode
+                                                </div>
+                                                <div class="mt-2 pt-2 border-top border-secondary border-opacity-50 text-warning user-select-all" style="cursor: text;" title="Click to copy">
+                                                    @termin.OtherAddress @termin.OtherCity @termin.OtherState @termin.OtherZipCode
+                                                </div>
                                             </div>
                                         }
                                     </div>
@@ -484,7 +576,7 @@
                                 
                                 @if (!string.IsNullOrWhiteSpace(termin.Note))
                                 {
-                                    <div class="p-2 rounded mt-2" style="background-color: rgba(0,0,0,0.15); border-left: 2px solid #10b981;">
+                                    <div class="p-2 rounded mt-2" style="background-color: rgba(0,0,0,0.15); border-left: 2px solid #f59e0b;">
                                         <span style="white-space: pre-wrap;">@termin.Note</span>
                                     </div>
                                 }
@@ -492,7 +584,7 @@
                                 @if (termin.UpdatedAt != null)
                                 {
                                     <div class="mt-3 text-end" style="font-size: 0.8rem; color: #cbd5e1; font-style: italic;">
-                                        <i class="bi bi-pencil me-1"></i>Son güncellenme: @termin.UpdatedAt.Value.ToString("dd MMM yyyy - HH:mm")
+                                        <i class="bi bi-pencil me-1"></i>Last updated: @termin.UpdatedAt.Value.ToString("dd MMM yyyy - HH:mm")
                                     </div>
                                 }
                             </div>
@@ -504,7 +596,7 @@
             {
                 <div class="text-center py-5 text-white-50 border border-secondary rounded" style="border-style: dashed !important;">
                     <i class="bi bi-inbox fs-1 d-block mb-2"></i>
-                    Henüz not veya hatırlatıcı eklenmemiş.
+                    No notes, reminders or termins added yet.
                 </div>
             }
             
@@ -526,5 +618,78 @@
                 displayDiv.classList.remove('d-none');
             }
         }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            var quickBtns = document.querySelectorAll('.quick-note-btn');
+            var textarea = document.getElementById('mainNoteTextarea');
+            
+            quickBtns.forEach(function(btn) {
+                btn.addEventListener('click', function() {
+                    textarea.value = this.innerText;
+                });
+            });
+
+            // Level Toggle AJAX Logic
+            var levelBtns = document.querySelectorAll('.level-toggle-btn');
+            levelBtns.forEach(function(btn) {
+                btn.addEventListener('click', function() {
+                    var newLevel = this.getAttribute('data-level');
+                    var custId = this.getAttribute('data-customer-id');
+                    
+                    fetch('/Customer/UpdateLevel', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/x-www-form-urlencoded',
+                        },
+                        body: 'id=' + custId + '&level=' + newLevel
+                    })
+                    .then(response => response.json())
+                    .then(data => {
+                        if(data.success) {
+                            // Update buttons UI
+                            levelBtns.forEach(b => {
+                                let l = b.getAttribute('data-level');
+                                if (l === 'Normal') {
+                                    b.classList.remove('btn-info', 'text-dark');
+                                    b.classList.add('btn-outline-info', 'text-info', 'border-0');
+                                } else if (l === 'NNFF') {
+                                    b.classList.remove('btn-danger', 'text-white');
+                                    b.classList.add('btn-outline-danger', 'text-danger', 'border-0');
+                                }
+                            });
+                            
+                            if (newLevel === 'Normal') {
+                                this.classList.remove('btn-outline-info', 'text-info', 'border-0');
+                                this.classList.add('btn-info', 'text-dark');
+                            } else if (newLevel === 'NNFF') {
+                                this.classList.remove('btn-outline-danger', 'text-danger', 'border-0');
+                                this.classList.add('btn-danger', 'text-white');
+                            }
+                            
+                            // Update display text and color
+                            var displaySpan = document.getElementById('customerLevelDisplay');
+                            displaySpan.innerText = data.newLevel;
+                            
+                            displaySpan.className = 'fw-bold'; // reset
+                            if (data.newLevel === 'NNFF') {
+                                displaySpan.classList.add('text-danger');
+                            } else if (data.newLevel === 'SOLD') {
+                                displaySpan.classList.add('text-success');
+                            } else if (data.newLevel === 'HOT') {
+                                displaySpan.classList.add('text-warning');
+                            } else {
+                                displaySpan.classList.add('text-info');
+                            }
+                        } else {
+                            alert('An error occurred while updating the level.');
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Error:', error);
+                        alert('A network error occurred.');
+                    });
+                });
+            });
+        });
     </script>
 }

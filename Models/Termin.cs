@@ -47,7 +47,7 @@ namespace CRMProject.Models
             // Şu anki zamandan (5 dakikalık tolerans ile) eski mi kontrol et
             if (terminDateTime < DateTime.Now.AddMinutes(-5))
             {
-                yield return new ValidationResult("Ziyaret tarihi ve saati şu anki zamandan önce olamaz.", new[] { nameof(TerminDate), nameof(TerminTime) });
+                yield return new ValidationResult("Visit date and time cannot be in the past.", new[] { nameof(TerminDate), nameof(TerminTime) });
             }
         }
     }

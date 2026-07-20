@@ -25,11 +25,114 @@ namespace CRMProject.Controllers
             _noteRepository = noteRepository;
         }
 
-        public async Task<IActionResult> Index(int page = 1)
+        public static readonly List<string> ZipGroups = new List<string>
         {
-            int pageSize = 50;
-            var allCustomers = (await _customerRepository.GetAllAsync()).OrderByDescending(c => c.Id).ToList();
+            "CALIFORNIA-CA 1 90001-92001",
+            "CALIFORNIA-CA 2 92002-94002",
+            "CALIFORNIA-CA 3 94003-96162",
+            "TEXAS-TX 1 75001-77002",
+            "TEXAS-TX 2 77003-78300",
+            "NEW YORK-NY 1 10001-12002",
+            "NEW YORK-NY 2 12003-14925",
+            "FLORIDA-FL 1 32003-33350",
+            "FLORIDA-FL 2 33351-34997"
+        };
+
+        [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
+        public async Task<IActionResult> Index(int page = 1, string stateFilter = "", string zipGroupFilter = "", string zipCodeFilter = "", DateTime? trVisitStart = null, DateTime? trVisitEnd = null, int? idFilter = null, string phoneFilter = "", string snoozeFilter = "All", string sortBy = "Default")
+        {
+            int pageSize = 25;
             
+            var states = await _customerRepository.GetQueryable()
+                            .Where(c => !string.IsNullOrEmpty(c.State))
+                            .Select(c => c.State!)
+                            .Distinct()
+                            .OrderBy(s => s)
+                            .ToListAsync();
+            ViewBag.States = states;
+            ViewBag.StateFilter = stateFilter;
+            ViewBag.ZipGroups = ZipGroups;
+            ViewBag.ZipGroupFilter = zipGroupFilter;
+            ViewBag.ZipCodeFilter = zipCodeFilter;
+            ViewBag.TrVisitStart = trVisitStart?.ToString("yyyy-MM-dd");
+            ViewBag.TrVisitEnd = trVisitEnd?.ToString("yyyy-MM-dd");
+            ViewBag.IdFilter = idFilter;
+            ViewBag.PhoneFilter = phoneFilter;
+            ViewBag.SnoozeFilter = snoozeFilter;
+            ViewBag.SortBy = sortBy;
+
+            if (trVisitStart.HasValue && trVisitEnd.HasValue && trVisitStart.Value > trVisitEnd.Value)
+            {
+                TempData["ErrorMessage"] = "TR Visit Start date cannot be after the End date.";
+                trVisitStart = null;
+                trVisitEnd = null;
+                ViewBag.TrVisitStart = null;
+                ViewBag.TrVisitEnd = null;
+            }
+
+            var query = _customerRepository.GetQueryable();
+            
+            if (idFilter.HasValue)
+            {
+                query = query.Where(c => c.Id == idFilter.Value);
+            }
+            
+            if (!string.IsNullOrEmpty(stateFilter))
+            {
+                query = query.Where(c => c.State == stateFilter);
+            }
+            
+            if (!string.IsNullOrEmpty(zipCodeFilter))
+            {
+                query = query.Where(c => c.ZipCode != null && c.ZipCode.Contains(zipCodeFilter));
+            }
+            
+            if (!string.IsNullOrEmpty(phoneFilter))
+            {
+                query = query.Where(c => (c.CellPhone != null && c.CellPhone.Contains(phoneFilter)) || (c.HomePhone != null && c.HomePhone.Contains(phoneFilter)));
+            }
+
+            if (snoozeFilter == "Snoozed")
+            {
+                query = query.Where(c => c.IsSnoozed);
+            }
+            else if (snoozeFilter == "Not Snoozed")
+            {
+                query = query.Where(c => !c.IsSnoozed);
+            }
+            
+            if (trVisitStart.HasValue)
+            {
+                query = query.Where(c => c.TrVisit >= trVisitStart.Value);
+            }
+            
+            if (trVisitEnd.HasValue)
+            {
+                query = query.Where(c => c.TrVisit <= trVisitEnd.Value);
+            }
+
+            List<Customer> allCustomers;
+            if (sortBy == "LeastViewed")
+            {
+                allCustomers = await query.OrderBy(c => c.LastViewedAt != null).ThenBy(c => c.LastViewedAt).ToListAsync();
+            }
+            else
+            {
+                allCustomers = await query.OrderByDescending(c => c.Id).ToListAsync();
+            }
+
+            if (!string.IsNullOrEmpty(zipGroupFilter))
+            {
+                var parts = zipGroupFilter.Split(' ').LastOrDefault()?.Split('-');
+                if (parts != null && parts.Length == 2)
+                {
+                    string minZip = parts[0];
+                    string maxZip = parts[1];
+                    // Hafızada filtreleme yapıyoruz (SQLite'ın ZipCode string kıyaslamasında sorun yaşamaması için)
+                    allCustomers = allCustomers.Where(c => !string.IsNullOrEmpty(c.ZipCode) && string.Compare(c.ZipCode, minZip) >= 0 && string.Compare(c.ZipCode, maxZip) <= 0).ToList();
+                }
+            }
+
             int totalCount = allCustomers.Count;
             var pagedCustomers = allCustomers.Skip((page - 1) * pageSize).Take(pageSize).ToList();
             
@@ -48,6 +151,10 @@ namespace CRMProject.Controllers
             var query = _customerRepository.GetQueryable();
             var prevId = await query.Where(c => c.Id < id).OrderByDescending(c => c.Id).Select(c => (int?)c.Id).FirstOrDefaultAsync();
             var nextId = await query.Where(c => c.Id > id).OrderBy(c => c.Id).Select(c => (int?)c.Id).FirstOrDefaultAsync();
+            
+            // Update LastViewedAt
+            customer.LastViewedAt = DateTime.Now;
+            await _customerRepository.SaveAsync();
             
             ViewBag.PrevId = prevId;
             ViewBag.NextId = nextId;
@@ -68,7 +175,7 @@ namespace CRMProject.Controllers
             {
                 await _customerRepository.AddAsync(customer);
                 await _customerRepository.SaveAsync();
-                TempData["SuccessMessage"] = "Müşteri başarıyla eklendi.";
+                TempData["SuccessMessage"] = "Customer added successfully.";
                 return RedirectToAction(nameof(Index));
             }
             return View(customer);
@@ -103,6 +210,7 @@ namespace CRMProject.Controllers
                 if (note.AppUserId == userId)
                 {
                     note.NoteText = updatedText;
+                    note.UpdatedAt = DateTime.Now;
                     await _noteRepository.SaveAsync();
                 }
             }
@@ -148,6 +256,35 @@ namespace CRMProject.Controllers
 
                     foreach (var row in rows)
                     {
+                        var purchaseVal = row.Cell(13)?.Value.ToString();
+                        
+                        DateTime? trVisitDate = null;
+                        var trVisitCell = row.Cell(14);
+                        if (!trVisitCell.IsEmpty())
+                        {
+                            if (trVisitCell.TryGetValue<DateTime>(out var dt))
+                            {
+                                // Eğer Excel hücresi gerçekten "Tarih" formatındaysa direkt alır.
+                                trVisitDate = dt;
+                            }
+                            else
+                            {
+                                // Eğer hücre düz metin (String) olarak girilmişse farklı dilleri deneyelim:
+                                var dateStr = trVisitCell.Value.ToString();
+                                
+                                // Önce Türkçe kültürüyle (10 Ağustos 2026, 10.08.2026) dene
+                                if (DateTime.TryParse(dateStr, new System.Globalization.CultureInfo("tr-TR"), System.Globalization.DateTimeStyles.None, out var dtTr))
+                                {
+                                    trVisitDate = dtTr;
+                                }
+                                // Olmazsa İngilizce kültürüyle (10 August 2026, 10/08/2026) dene
+                                else if (DateTime.TryParse(dateStr, new System.Globalization.CultureInfo("en-US"), System.Globalization.DateTimeStyles.None, out var dtEn))
+                                {
+                                    trVisitDate = dtEn;
+                                }
+                            }
+                        }
+                        
                         var customer = new Customer
                         {
                             Company = row.Cell(1)?.Value.ToString(),
@@ -161,26 +298,71 @@ namespace CRMProject.Controllers
                             HomePhone = row.Cell(9)?.Value.ToString(),
                             CellPhone = row.Cell(10)?.Value.ToString(),
                             Directory = row.Cell(11)?.Value.ToString(),
-                            PassedBy = row.Cell(12)?.Value.ToString()
+                            PassedBy = row.Cell(12)?.Value.ToString(),
+                            Level = "Normal", // Default olarak "Normal" atanıyor
+                            Purchase = string.IsNullOrWhiteSpace(purchaseVal) ? "NONE" : purchaseVal,
+                            TrVisit = trVisitDate
                         };
                         await _customerRepository.AddAsync(customer);
                     }
                     await _customerRepository.SaveAsync();
                     
-                    TempData["SuccessMessage"] = "Müşteriler başarıyla içe aktarıldı.";
+                    TempData["SuccessMessage"] = "Customers imported successfully.";
                     return RedirectToAction(nameof(Index));
                 }
                 catch (System.Exception ex)
                 {
-                    ModelState.AddModelError("", "Excel yüklenirken bir hata oluştu: " + ex.Message);
+                    ModelState.AddModelError("", "An error occurred while loading Excel: " + ex.Message);
                 }
             }
             else
             {
-                ModelState.AddModelError("", "Lütfen geçerli bir Excel dosyası seçin.");
+                ModelState.AddModelError("", "Please select a valid Excel file.");
             }
             
             return View();
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> ToggleSnooze(int id, bool isSnoozed, string returnUrl = null)
+        {
+            var customer = await _customerRepository.GetFirstOrDefaultAsync(c => c.Id == id);
+            if (customer == null)
+            {
+                if (Request.Headers["X-Requested-With"] == "XMLHttpRequest") return Json(new { success = false });
+                return NotFound();
+            }
+
+            if (customer.IsSnoozed != isSnoozed)
+            {
+                customer.IsSnoozed = isSnoozed;
+                await _customerRepository.SaveAsync();
+            }
+
+            if (Request.Headers["X-Requested-With"] == "XMLHttpRequest")
+            {
+                return Json(new { success = true, isSnoozed = isSnoozed });
+            }
+
+            TempData["SuccessMessage"] = isSnoozed ? "Customer has been marked as Snoozed." : "Customer is no longer Snoozed.";
+            if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
+            {
+                return LocalRedirect(returnUrl);
+            }
+            return RedirectToAction(nameof(Details), new { id = id });
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> UpdateLevel(int id, string level)
+        {
+            var customer = await _customerRepository.GetFirstOrDefaultAsync(c => c.Id == id);
+            if (customer != null)
+            {
+                customer.Level = level;
+                await _customerRepository.SaveAsync();
+                return Json(new { success = true, newLevel = level });
+            }
+            return Json(new { success = false, message = "Customer not found" });
         }
     }
 }

@@ -66,12 +66,20 @@ namespace CRMProject.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<string>("FirstName")
+                        .IsRequired()
                         .HasColumnType("TEXT");
 
                     b.Property<string>("HomePhone")
                         .HasColumnType("TEXT");
 
+                    b.Property<bool>("IsSnoozed")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("LastName")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("LastViewedAt")
                         .HasColumnType("TEXT");
 
                     b.Property<double?>("Latitude")
@@ -89,10 +97,13 @@ namespace CRMProject.Migrations
                     b.Property<string>("PassedBy")
                         .HasColumnType("TEXT");
 
-                    b.Property<string>("PhotoPath")
+                    b.Property<string>("Purchase")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("State")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("TrVisit")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Type")
@@ -124,6 +135,9 @@ namespace CRMProject.Migrations
 
                     b.Property<string>("NoteText")
                         .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");

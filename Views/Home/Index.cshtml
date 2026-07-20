@@ -1,8 +1,274 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+@{
+    ViewData["Title"] = "Dashboard";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+<style>
+    .welcome-hero {
+        background-color: #08262d;
+        border: 1px solid rgba(34, 211, 238, 0.2);
+        border-radius: 24px;
+        padding: 5rem 2rem;
+        position: relative;
+        overflow: hidden;
+    }
+    
+    .aurora-bg {
+        position: absolute;
+        top: 0; left: 0; right: 0; bottom: 0;
+        z-index: 0;
+        overflow: hidden;
+    }
+
+    .aurora-blob-container {
+        position: absolute;
+        transition: transform 0.2s ease-out;
+    }
+
+    .aurora-blob {
+        width: 100%;
+        height: 100%;
+        filter: blur(60px);
+        border-radius: 50%;
+        animation: floatBlob 4s infinite ease-in-out alternate;
+    }
+
+    .aurora-1-container {
+        width: 500px; height: 500px;
+        top: -15%; left: -5%;
+    }
+
+    .aurora-1 {
+        background: rgba(34, 211, 238, 0.5); /* Cyan */
+    }
+
+    .aurora-2-container {
+        width: 600px; height: 600px;
+        bottom: -20%; right: -5%;
+    }
+
+    .aurora-2 {
+        background: rgba(16, 185, 129, 0.4); /* Emerald */
+        animation: floatBlob 5s infinite ease-in-out alternate-reverse;
+    }
+    
+    .aurora-3-container {
+        width: 450px; height: 450px;
+        top: 25%; left: 35%;
+    }
+
+    .aurora-3 {
+        background: rgba(99, 102, 241, 0.35); /* Indigo */
+        animation: floatBlob 6s infinite ease-in-out alternate;
+        animation-delay: -3s;
+    }
+
+    @@keyframes floatBlob {
+        0% { transform: translate(0, 0) scale(1); }
+        33% { transform: translate(80px, -50px) scale(1.1); }
+        66% { transform: translate(-60px, 80px) scale(0.9); }
+        100% { transform: translate(0, 0) scale(1); }
+    }
+
+    .hero-content {
+        position: relative;
+        z-index: 1;
+    }
+
+    .hero-title {
+        font-size: 3.5rem;
+        font-weight: 800;
+        background: linear-gradient(to right, #ffffff, #22d3ee);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        letter-spacing: -1px;
+    }
+
+    .feature-card {
+        background: rgba(22, 78, 88, 0.6);
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+        border-radius: 16px;
+        padding: 2.5rem 2rem;
+        transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        cursor: pointer;
+        height: 100%;
+    }
+
+    .feature-card:hover {
+        transform: translateY(-10px);
+        background: rgba(22, 78, 88, 0.9);
+        border-color: rgba(34, 211, 238, 0.3);
+        box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+    }
+
+    .feature-icon-wrapper {
+        width: 65px;
+        height: 65px;
+        border-radius: 16px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 2rem;
+        margin-bottom: 1.5rem;
+        background: rgba(34, 211, 238, 0.1);
+        color: #22d3ee;
+        transition: transform 0.3s ease;
+    }
+
+    .feature-card:hover .feature-icon-wrapper {
+        transform: scale(1.1);
+    }
+
+    .animated-btn {
+        transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        position: relative;
+        overflow: hidden;
+    }
+    
+    .animated-btn:hover {
+        transform: translateY(-5px) scale(1.05);
+        box-shadow: 0 15px 25px rgba(34, 211, 238, 0.4) !important;
+    }
+    
+    .animated-btn::after {
+        content: '';
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 300%;
+        height: 300%;
+        background: radial-gradient(circle, rgba(255,255,255,0.3) 0%, transparent 60%);
+        transform: translate(-50%, -50%) scale(0);
+        transition: transform 0.6s ease-out;
+        border-radius: 50%;
+    }
+    
+    .animated-btn:hover::after {
+        transform: translate(-50%, -50%) scale(1);
+        opacity: 0;
+    }
+
+    .animated-btn-outline {
+        transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+    
+    .animated-btn-outline:hover {
+        transform: translateY(-5px) scale(1.05);
+        box-shadow: 0 15px 25px rgba(255, 255, 255, 0.2) !important;
+        background-color: rgba(255, 255, 255, 0.1);
+        color: #fff !important;
+    }
+</style>
+
+<div class="container py-4">
+    <div class="welcome-hero text-center mb-5 shadow-lg" id="welcomeHero">
+        <div class="aurora-bg">
+            <div class="aurora-blob-container aurora-1-container" id="aurora1">
+                <div class="aurora-blob aurora-1"></div>
+            </div>
+            <div class="aurora-blob-container aurora-2-container" id="aurora2">
+                <div class="aurora-blob aurora-2"></div>
+            </div>
+            <div class="aurora-blob-container aurora-3-container" id="aurora3">
+                <div class="aurora-blob aurora-3"></div>
+            </div>
+        </div>
+        <div class="hero-content">
+            <h1 class="hero-title mb-4">Welcome to Lemby</h1>
+            <p class="lead text-light opacity-75 mb-5 mx-auto" style="max-width: 750px; line-height: 1.8; font-size: 1.25rem;">
+                Good to see you. Taking a moment to align your priorities can make all the difference today. Whenever you're ready, jump into your dashboard to streamline your workflow and get things done.
+            </p>
+            
+            @if (User.Identity != null && User.Identity.IsAuthenticated)
+            {
+                <div class="d-flex gap-4 justify-content-center">
+                    <a asp-controller="Customer" asp-action="Index" class="btn btn-info px-4 py-3 fw-bold text-dark rounded-pill shadow-sm animated-btn" style="min-width: 180px;">
+                        <i class="bi bi-people-fill me-2 fs-5"></i> Go to Customers
+                    </a>
+                    <a asp-controller="Reminder" asp-action="Index" class="btn btn-outline-light px-4 py-3 fw-bold rounded-pill animated-btn-outline" style="min-width: 180px;">
+                        <i class="bi bi-calendar-check me-2 fs-5"></i> View Reminders
+                    </a>
+                </div>
+            }
+            else
+            {
+                <a asp-controller="Auth" asp-action="Login" class="btn btn-info px-5 py-3 fw-bold text-dark rounded-pill fs-5 shadow-lg">
+                    <i class="bi bi-box-arrow-in-right me-2"></i> Login to Lemby
+                </a>
+            }
+        </div>
+    </div>
+
+    @if (User.Identity != null && User.Identity.IsAuthenticated)
+    {
+        <div class="row g-4 mb-5">
+            <div class="col-md-4">
+                <a asp-controller="Customer" asp-action="Index" class="text-decoration-none">
+                    <div class="feature-card">
+                        <div class="feature-icon-wrapper">
+                            <i class="bi bi-people"></i>
+                        </div>
+                        <h4 class="text-white fw-bold mb-3">Customer Tracking</h4>
+                        <p class="text-light opacity-75 mb-0" style="line-height: 1.6;">
+                            Seamlessly filter, search, and manage your vast customer database. Track last views, snooze irrelevant entries, and maximize your outreach efficiency.
+                        </p>
+                    </div>
+                </a>
+            </div>
+            <div class="col-md-4">
+                <a asp-controller="Reminder" asp-action="Index" class="text-decoration-none">
+                    <div class="feature-card">
+                        <div class="feature-icon-wrapper" style="color: #f59e0b; background: rgba(245, 158, 11, 0.1);">
+                            <i class="bi bi-bell-fill"></i>
+                        </div>
+                        <h4 class="text-white fw-bold mb-3">Smart Reminders</h4>
+                        <p class="text-light opacity-75 mb-0" style="line-height: 1.6;">
+                            Never miss a follow-up. Set customizable reminders for any customer and get notified immediately through the premium notification bell.
+                        </p>
+                    </div>
+                </a>
+            </div>
+            <div class="col-md-4">
+                <a asp-controller="SalesmanTruck" asp-action="Index" class="text-decoration-none">
+                    <div class="feature-card">
+                        <div class="feature-icon-wrapper" style="color: #10b981; background: rgba(16, 185, 129, 0.1);">
+                            <i class="bi bi-truck"></i>
+                        </div>
+                        <h4 class="text-white fw-bold mb-3">Salesman Routes</h4>
+                        <p class="text-light opacity-75 mb-0" style="line-height: 1.6;">
+                            Organize your field operations efficiently. Assign routes to salesman trucks, categorize by ZIP groups, and optimize your ground presence.
+                        </p>
+                    </div>
+                </a>
+            </div>
+        </div>
+    }
 </div>
+
+@section Scripts {
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const hero = document.getElementById('welcomeHero');
+            const aurora1 = document.getElementById('aurora1');
+            const aurora2 = document.getElementById('aurora2');
+            const aurora3 = document.getElementById('aurora3');
+            
+            hero.addEventListener('mousemove', function (e) {
+                const rect = hero.getBoundingClientRect();
+                const x = e.clientX - rect.left - (rect.width / 2);
+                const y = e.clientY - rect.top - (rect.height / 2);
+                
+                // Fare hareketiyle farklı eksen ve oranlarda yumuşakça hareket etmeleri
+                aurora1.style.transform = `translate(${x * 0.3}px, ${y * 0.3}px)`;
+                aurora2.style.transform = `translate(${x * -0.4}px, ${y * -0.4}px)`;
+                aurora3.style.transform = `translate(${x * 0.2}px, ${y * -0.2}px)`;
+            });
+            
+            hero.addEventListener('mouseleave', function() {
+                aurora1.style.transform = `translate(0px, 0px)`;
+                aurora2.style.transform = `translate(0px, 0px)`;
+                aurora3.style.transform = `translate(0px, 0px)`;
+            });
+        });
+    </script>
+}

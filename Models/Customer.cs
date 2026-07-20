@@ -8,12 +8,14 @@ namespace CRMProject.Models
         [Key]
         public int Id { get; set; } // Otomatik artan ID (1,2,3... 101, 102...)
 
-        public string? PhotoPath { get; set; }
         public string? Company { get; set; } // Görseldeki CO. alanı
-        public string? FirstName { get; set; }
-        public string? LastName { get; set; }
+        [Required(ErrorMessage = "First Name is required.")]
+        public string FirstName { get; set; }
         
-        public string? Level { get; set; } // Örn: SOLD
+        [Required(ErrorMessage = "Last Name is required.")]
+        public string LastName { get; set; }
+        
+        public string? Level { get; set; } = "Normal"; // Örn: SOLD
         public string? Type { get; set; } // Örn: CUSTOMER
         
         public string? Address { get; set; }
@@ -31,10 +33,19 @@ namespace CRMProject.Models
         public double? Latitude { get; set; } // Harita Enlem
         public double? Longitude { get; set; } // Harita Boylam
         public string? MapUrl { get; set; } // İsteğe bağlı direkt harita linki
+        
+        public string? Purchase { get; set; } = "NONE";
+        
+        [DisplayFormat(DataFormatString = "{0:yyyy-MM-dd}", ApplyFormatInEditMode = true)]
+        public DateTime? TrVisit { get; set; }
+
+        public bool IsSnoozed { get; set; } = false;
+        
+        public DateTime? LastViewedAt { get; set; }
 
         // Diğer tablolarla 1'e Çok (1-N) İlişkiler
-        public ICollection<CustomerNote> Notes { get; set; }
-        public ICollection<Reminder> Reminders { get; set; }
-        public ICollection<Termin> Termins { get; set; }
+        public ICollection<CustomerNote>? Notes { get; set; }
+        public ICollection<Reminder>? Reminders { get; set; }
+        public ICollection<Termin>? Termins { get; set; }
     }
 }

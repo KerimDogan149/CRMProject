@@ -7,10 +7,10 @@ namespace CRMProject.Models
         [Key]
         public int Id { get; set; }
         
-        [Required(ErrorMessage = "İsim alanı zorunludur.")]
+        [Required(ErrorMessage = "First Name is required.")]
         public string FirstName { get; set; }
         
-        [Required(ErrorMessage = "Soyisim alanı zorunludur.")]
+        [Required(ErrorMessage = "Last Name is required.")]
         public string LastName { get; set; }
     }
 }

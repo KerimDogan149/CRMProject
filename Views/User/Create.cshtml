@@ -1,42 +1,45 @@
 @model CRMProject.Models.AppUser
 @{
-    ViewData["Title"] = "Yeni Kullanıcı Ekle";
+    ViewData["Title"] = "Add New User";
 }
 <div class="container mt-4">
-    <div class="card shadow-sm max-w-md mx-auto" style="max-width: 600px;">
-        <div class="card-body">
-            <h3 class="card-title mb-4">Yeni Kullanıcı Ekle</h3>
+    <div class="card shadow-lg border-0 rounded-4" style="background-color: #0b343d; max-width: 600px; margin: 0 auto;">
+        <div class="card-header border-bottom-0 text-white p-4" style="background-color: rgba(34, 211, 238, 0.1); border-top-left-radius: 1rem; border-top-right-radius: 1rem;">
+            <h3 class="mb-0 fw-bold"><i class="bi bi-person-plus-fill text-info me-2"></i>Add New User</h3>
+        </div>
+        <div class="card-body p-4 p-md-5">
             <form asp-action="Create" method="post">
                 <div class="row mb-3">
                     <div class="col-md-6">
-                        <label asp-for="FirstName" class="form-label">Ad</label>
-                        <input asp-for="FirstName" class="form-control" />
+                        <label asp-for="FirstName" class="form-label text-info fw-bold small">First Name</label>
+                        <input asp-for="FirstName" class="form-control border-info border-opacity-50" />
                     </div>
                     <div class="col-md-6">
-                        <label asp-for="LastName" class="form-label">Soyad</label>
-                        <input asp-for="LastName" class="form-control" />
+                        <label asp-for="LastName" class="form-label text-info fw-bold small">Last Name</label>
+                        <input asp-for="LastName" class="form-control border-info border-opacity-50" />
                     </div>
                 </div>
                 <div class="mb-3">
-                    <label asp-for="Email" class="form-label">Email</label>
-                    <input asp-for="Email" class="form-control" type="email" required />
+                    <label asp-for="Email" class="form-label text-info fw-bold small">Email</label>
+                    <input asp-for="Email" class="form-control border-info border-opacity-50" type="email" required />
                 </div>
                 <div class="mb-3">
-                    <label asp-for="Password" class="form-label">Şifre</label>
-                    <input asp-for="Password" class="form-control" type="password" required />
+                    <label asp-for="Password" class="form-label text-info fw-bold small">Password</label>
+                    <input asp-for="Password" class="form-control border-info border-opacity-50" type="password" required />
                 </div>
                 <div class="mb-4">
-                    <label asp-for="Role" class="form-label">Rol</label>
-                    <select asp-for="Role" class="form-select">
+                    <label asp-for="Role" class="form-label text-info fw-bold small">Role</label>
+                    <select asp-for="Role" class="form-select border-info border-opacity-50">
                         <option value="Worker">Worker</option>
                         <option value="Admin">Admin</option>
                     </select>
                 </div>
                 <div class="d-flex justify-content-between">
-                    <a asp-action="Index" class="btn btn-secondary">İptal</a>
-                    <button type="submit" class="btn btn-primary">Kaydet</button>
+                    <a asp-action="Index" class="btn btn-secondary">Cancel</a>
+                    <button type="submit" class="btn btn-primary">Save</button>
                 </div>
             </form>
         </div>
     </div>
 </div>
+

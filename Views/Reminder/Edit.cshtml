@@ -6,7 +6,7 @@
 <div class="container mt-4 mb-5">
     <div class="d-flex justify-content-between align-items-center mb-4">
         <h2 class="text-white">Edit Reminder</h2>
-        <a asp-controller="Customer" asp-action="Details" asp-route-id="@Model.CustomerId" class="btn btn-outline-info rounded-pill px-4">İptal</a>
+        <a asp-controller="Customer" asp-action="Details" asp-route-id="@Model.CustomerId" class="btn btn-outline-info rounded-0 px-4">Cancel</a>
     </div>
 
     <div class="card shadow-sm" style="background-color: #164e58;">
@@ -51,7 +51,7 @@
                     </div>
 
                     <div class="col-12 text-end">
-                        <button type="submit" class="btn btn-info rounded-pill px-5 fw-bold text-white">Güncelle</button>
+                        <button type="submit" class="btn btn-info rounded-0 px-5 fw-bold text-white">Update</button>
                     </div>
                 </div>
             </form>

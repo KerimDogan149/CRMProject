@@ -1,14 +1,14 @@
 @model IEnumerable<CRMProject.Models.Reminder>
 @{
-    ViewData["Title"] = "Tüm Hatırlatıcılar";
+    ViewData["Title"] = "All Reminders";
     var currentUserId = ViewBag.CurrentUserId as string;
     int currentPage = ViewBag.CurrentPage ?? 1;
     int totalPages = ViewBag.TotalPages ?? 1;
 }
 
-<div class="container mt-4 mb-5">
+<div class="mt-4 mb-5">
     <div class="d-flex justify-content-between align-items-center mb-4">
-        <h2 class="text-white"><i class="bi bi-calendar-check me-2 text-info"></i> Hatırlatıcılar (Reminders)</h2>
+        <h2 class="text-white"><i class="bi bi-calendar-check me-2 text-info"></i> Reminders</h2>
     </div>
 
     <!-- Filtreleme Alanı -->
@@ -16,22 +16,28 @@
         <div class="card-body">
             <form method="get" asp-action="Index" class="row g-3 align-items-end">
                 <div class="col-md-3">
-                    <label class="form-label text-info fw-bold">Başlangıç Tarihi</label>
+                    <label class="form-label text-info fw-bold">Start Date</label>
                     <input type="date" name="startDate" class="form-control" value="@ViewBag.StartDate" />
                 </div>
                 <div class="col-md-3">
-                    <label class="form-label text-info fw-bold">Bitiş Tarihi</label>
+                    <label class="form-label text-info fw-bold">End Date</label>
                     <input type="date" name="endDate" class="form-control" value="@ViewBag.EndDate" />
                 </div>
                 <div class="col-md-3">
-                    <div class="form-check form-switch mt-4">
-                        <input class="form-check-input" type="checkbox" role="switch" id="myRemindersOnly" name="myRemindersOnly" value="true" @(ViewBag.MyRemindersOnly ? "checked" : "") onchange="this.form.submit()">
-                        <label class="form-check-label text-white" for="myRemindersOnly">Sadece Benimkiler</label>
+                    <div class="d-flex flex-column justify-content-end h-100 pb-1">
+                        <div class="form-check form-switch mb-2">
+                            <input class="form-check-input" type="checkbox" role="switch" id="myRemindersOnly" name="myRemindersOnly" value="true" @(ViewBag.MyRemindersOnly ? "checked" : "") onchange="this.form.submit()">
+                            <label class="form-check-label text-white" for="myRemindersOnly">Only Mine</label>
+                        </div>
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" role="switch" id="showCompleted" name="showCompleted" value="true" @(ViewBag.ShowCompleted ? "checked" : "") onchange="this.form.submit()">
+                            <label class="form-check-label text-white" for="showCompleted">Show Completed</label>
+                        </div>
                     </div>
                 </div>
                 <div class="col-md-3 text-end">
-                    <button type="submit" class="btn btn-info px-4 rounded-pill fw-bold">Filtrele</button>
-                    <a asp-action="Index" class="btn btn-outline-secondary px-3 rounded-pill ms-2">Sıfırla</a>
+                    <button type="submit" class="btn btn-info px-4 rounded-0 fw-bold">Filter</button>
+                    <a asp-action="Index" class="btn btn-outline-secondary px-3 rounded-0 ms-2">Reset</a>
                 </div>
             </form>
         </div>
@@ -40,43 +46,44 @@
     <!-- Sayfalama (Pagination) -->
     @if(totalPages > 1)
     {
-        <div class="d-flex justify-content-between align-items-center mb-3 bg-dark bg-opacity-25 p-2 rounded-pill border border-info border-opacity-25 shadow-sm">
+        <div class="d-flex justify-content-between align-items-center mb-3 bg-dark bg-opacity-25 p-2 rounded-0 border border-info border-opacity-25 shadow-sm">
             <div class="text-info fw-bold small ms-3">
-                Sayfa @currentPage / @totalPages
+                Page @currentPage / @totalPages
             </div>
             
             <form asp-action="Index" method="get" class="d-flex align-items-center me-1">
                 <input type="hidden" name="startDate" value="@ViewBag.StartDate" />
                 <input type="hidden" name="endDate" value="@ViewBag.EndDate" />
                 <input type="hidden" name="myRemindersOnly" value="@(ViewBag.MyRemindersOnly.ToString().ToLower())" />
+                <input type="hidden" name="showCompleted" value="@(ViewBag.ShowCompleted.ToString().ToLower())" />
                 
                 @if(currentPage > 1)
                 {
-                    <a asp-action="Index" asp-route-page="@(currentPage - 1)" asp-route-startDate="@ViewBag.StartDate" asp-route-endDate="@ViewBag.EndDate" asp-route-myRemindersOnly="@ViewBag.MyRemindersOnly" class="btn btn-sm btn-info text-dark rounded-start-pill px-3 fw-bold" title="Önceki Sayfa">
+                    <a asp-action="Index" asp-route-page="@(currentPage - 1)" asp-route-startDate="@ViewBag.StartDate" asp-route-endDate="@ViewBag.EndDate" asp-route-myRemindersOnly="@ViewBag.MyRemindersOnly" asp-route-showCompleted="@ViewBag.ShowCompleted" class="btn btn-sm btn-info text-dark rounded-0 px-3 fw-bold" title="Previous Page">
                         <i class="bi bi-chevron-left"></i>
                     </a>
                 }
                 else
                 {
-                    <button type="button" class="btn btn-sm btn-secondary opacity-50 rounded-start-pill px-3" disabled>
+                    <button type="button" class="btn btn-sm btn-secondary opacity-50 rounded-0 px-3" disabled>
                         <i class="bi bi-chevron-left"></i>
                     </button>
                 }
 
                 <input type="number" name="page" class="form-control form-control-sm text-center border-info border-start-0 border-end-0 rounded-0 shadow-none fw-bold" 
                        style="width: 60px; background-color: #0b343d; color: white;" 
-                       value="@currentPage" min="1" max="@totalPages" title="Sayfa numarası yazıp Enter'a basın" />
-                <button type="submit" class="d-none">Git</button>
+                       value="@currentPage" min="1" max="@totalPages" title="Type page number and press Enter" />
+                <button type="submit" class="d-none">Go</button>
 
                 @if(currentPage < totalPages)
                 {
-                    <a asp-action="Index" asp-route-page="@(currentPage + 1)" asp-route-startDate="@ViewBag.StartDate" asp-route-endDate="@ViewBag.EndDate" asp-route-myRemindersOnly="@ViewBag.MyRemindersOnly" class="btn btn-sm btn-info text-dark rounded-end-pill px-3 fw-bold" title="Sonraki Sayfa">
+                    <a asp-action="Index" asp-route-page="@(currentPage + 1)" asp-route-startDate="@ViewBag.StartDate" asp-route-endDate="@ViewBag.EndDate" asp-route-myRemindersOnly="@ViewBag.MyRemindersOnly" asp-route-showCompleted="@ViewBag.ShowCompleted" class="btn btn-sm btn-info text-dark rounded-0 px-3 fw-bold" title="Next Page">
                         <i class="bi bi-chevron-right"></i>
                     </a>
                 }
                 else
                 {
-                    <button type="button" class="btn btn-sm btn-secondary opacity-50 rounded-end-pill px-3" disabled>
+                    <button type="button" class="btn btn-sm btn-secondary opacity-50 rounded-0 px-3" disabled>
                         <i class="bi bi-chevron-right"></i>
                     </button>
                 }
@@ -85,86 +92,101 @@
     }
 
     <!-- Liste Alanı -->
-    <div class="card shadow-sm" style="background-color: #164e58;">
-        <div class="table-responsive">
-            <table class="table table-hover mb-0">
-                <thead class="table-light">
+    <div class="card shadow border-info border-opacity-25" style="background-color: #0b343d; overflow: hidden;">
+        <div class="card-body p-0 table-responsive">
+            <table class="table table-dark table-hover align-middle mb-0 text-center" style="--bs-table-bg: transparent; --bs-table-hover-bg: rgba(255,255,255,0.05); --bs-border-color: rgba(13, 202, 240, 0.8);">
+                <thead class="text-white fw-bold" style="--bs-table-bg: rgba(7, 35, 41, 0.95); border-bottom: 2px solid rgba(13, 202, 240, 0.3);">
                     <tr>
-                        <th>Tarih / Saat</th>
-                        <th>Müşteri (Account)</th>
-                        <th>Oluşturan</th>
-                        <th>Statü</th>
-                        <th style="max-width: 250px;">Not</th>
-                        <th class="text-center">Hatırlat (Zil)</th>
-                        <th class="text-end">İşlemler</th>
+                        <th>Date</th>
+                        <th>Time</th>
+                        <th>Account</th>
+                        <th>Created By</th>
+                        <th>Status</th>
+                        <th style="max-width: 250px;">Note</th>
+                        <th class="text-center">Notify (Bell)</th>
+                        <th class="text-center" style="width: 120px;">Actions</th>
                     </tr>
                 </thead>
-                <tbody>
+                <tbody style="--bs-table-bg: rgba(26, 91, 103, 0.2);">
                     @if (Model != null && Model.Any())
                     {
-                        foreach (var reminder in Model)
+                        foreach (var item in Model)
                         {
-                            <tr>
+                            var isCompleted = item.Status == "Completed";
+                            var trClass = isCompleted ? "opacity-50" : "";
+                            
+                            <tr class="@trClass">
                                 <td class="align-middle">
-                                    <span class="text-info fw-bold">@reminder.CallDate.ToString("dd MMM yyyy")</span><br />
-                                    <span class="small text-white-50">@reminder.CallTime.ToString(@"hh\:mm")</span>
+                                    <span class="text-white">@item.CallDate.ToString("dd MMM yyyy")</span>
                                 </td>
                                 <td class="align-middle">
-                                    @if (reminder.Customer != null)
+                                    <span class="text-white">@($"{item.CallTime.Hours:D2}:{item.CallTime.Minutes:D2}")</span>
+                                </td>
+                                <td class="align-middle">
+                                    @if (item.Customer != null)
                                     {
-                                        <a asp-controller="Customer" asp-action="Details" asp-route-id="@reminder.CustomerId" class="text-info text-decoration-none fw-bold">
-                                            @reminder.Customer.FirstName @reminder.Customer.LastName
+                                        <a asp-controller="Customer" asp-action="Details" asp-route-id="@item.CustomerId" class="text-white text-decoration-none">
+                                            @item.Customer.FirstName @item.Customer.LastName
                                         </a>
-                                        <div class="small text-white-50">@reminder.Customer.Company</div>
                                     }
                                 </td>
                                 <td class="align-middle">
-                                    @(reminder.AppUser != null ? reminder.AppUser.FirstName + " " + reminder.AppUser.LastName : "Bilinmeyen")
+                                    @(item.AppUser != null ? item.AppUser.FirstName + " " + item.AppUser.LastName : "Unknown")
                                 </td>
                                 <td class="align-middle">
                                     @{
-                                        string badgeClass = "bg-secondary";
-                                        if (reminder.Status == "Waiting") badgeClass = "bg-warning text-dark";
-                                        else if (reminder.Status == "In Progress") badgeClass = "bg-primary text-white";
-                                        else if (reminder.Status == "Completed") badgeClass = "bg-success text-white";
+                                        string badgeClass = "bg-secondary shadow-sm";
+                                        if (item.Status == "Waiting") badgeClass = "bg-warning text-dark shadow-sm";
+                                        else if (item.Status == "In Progress") badgeClass = "bg-primary text-white shadow-sm";
+                                        else if (item.Status == "Completed") badgeClass = "bg-success text-white shadow-sm";
                                     }
-                                    <span class="badge @badgeClass">@reminder.Status</span>
+                                    <span class="badge @badgeClass" style="min-width: 95px; display: inline-block;">@item.Status</span>
                                 </td>
-                                <td class="align-middle text-truncate" style="max-width: 250px;" title="@reminder.Note">
-                                    @reminder.Note
+                                <td class="align-middle text-truncate" style="max-width: 250px;" title="@item.Note">
+                                    @item.Note
                                 </td>
-                                <td class="align-middle text-center">
-                                    @if (reminder.AppUserId == currentUserId && reminder.Status != "Completed")
+                                <td class="text-center">
+                                    @if (isCompleted || item.AppUserId != currentUserId)
                                     {
-                                        <button class="btn btn-sm btn-link p-0 border-0" onclick="toggleNotification(@reminder.Id, this)" title="Bildirimi Aç/Kapat">
-                                            @if (reminder.IsNotificationEnabled)
-                                            {
-                                                <i class="bi bi-bell-fill fs-5 text-warning notification-icon"></i>
-                                            }
-                                            else
-                                            {
-                                                <i class="bi bi-bell-slash fs-5 text-secondary notification-icon"></i>
-                                            }
+                                        <button class="btn btn-sm btn-secondary text-white shadow-sm px-2 rounded-0 ms-1" disabled>
+                                            <i class="bi bi-bell-fill"></i>
                                         </button>
                                     }
                                     else
                                     {
-                                        <i class="bi bi-bell-slash fs-5 text-secondary opacity-50" title="Kapalı"></i>
+                                        <button class="btn btn-sm btn-link p-0 border-0" onclick="toggleNotification(@item.Id, this)" title="Toggle Notification">
+                                            @if (item.IsNotificationEnabled) { <i class="bi bi-bell-fill fs-5 text-warning notification-icon"></i> }
+                                            else { <i class="bi bi-bell-slash fs-5 text-secondary notification-icon"></i> }
+                                        </button>
                                     }
                                 </td>
-                                <td class="align-middle text-end">
-                                    @if (reminder.AppUserId == currentUserId)
+                                <td class="align-middle text-center">
+                                    <div class="d-flex justify-content-center">
+                                    @if (item.AppUserId == currentUserId)
                                     {
-                                        <a asp-action="Edit" asp-route-id="@reminder.Id" class="btn btn-sm btn-outline-info rounded-pill px-3">
-                                            <i class="bi bi-pencil"></i>
-                                        </a>
-                                        <form asp-action="Delete" method="post" class="d-inline" onsubmit="return confirm('Bu hatırlatıcıyı silmek istediğinize emin misiniz?');">
-                                            <input type="hidden" name="id" value="@reminder.Id" />
-                                            <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-3 ms-1">
+                                        if (isCompleted)
+                                        {
+                                            <button class="btn btn-sm btn-secondary text-white shadow-sm rounded-0 px-3 opacity-50" disabled title="Cannot edit completed reminder">
+                                                <i class="bi bi-pencil"></i>
+                                            </button>
+                                            <button class="btn btn-sm btn-secondary text-white shadow-sm rounded-0 px-3 ms-1 opacity-50" disabled title="Cannot delete completed reminder">
                                                 <i class="bi bi-trash"></i>
                                             </button>
-                                        </form>
+                                        }
+                                        else
+                                        {
+                                            <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-info text-white shadow-sm rounded-0 px-3" title="Edit">
+                                                <i class="bi bi-pencil"></i>
+                                            </a>
+                                            <form asp-action="Delete" method="post" class="d-inline" onsubmit="return confirm('Are you sure you want to delete this reminder?');">
+                                                <input type="hidden" name="id" value="@item.Id" />
+                                                <button type="submit" class="btn btn-sm btn-danger text-white shadow-sm rounded-0 px-3 ms-1" title="Delete">
+                                                    <i class="bi bi-trash"></i>
+                                                </button>
+                                            </form>
+                                        }
                                     }
+                                    </div>
                                 </td>
                             </tr>
                         }
@@ -172,9 +194,9 @@
                     else
                     {
                         <tr>
-                            <td colspan="7" class="text-center py-4 text-white-50">
+                            <td colspan="8" class="text-center py-4 text-white-50">
                                 <i class="bi bi-inbox fs-2 d-block mb-2"></i>
-                                Kriterlere uygun hatırlatıcı bulunamadı.
+                                No reminders found matching the criteria.
                             </td>
                         </tr>
                     }
@@ -217,7 +239,7 @@
                         icon.classList.add('bi-bell-slash', 'text-secondary');
                         icon.classList.remove('bi-bell-fill', 'text-warning');
                     }
-                    alert("Durum güncellenirken bir hata oluştu.");
+                    alert("An error occurred while updating the status.");
                 } else {
                     // Global bildirim zilini de güncellemesi için custom event fırlatılabilir
                     document.dispatchEvent(new Event('ReminderNotificationToggled'));
@@ -228,4 +250,16 @@
             });
         }
     </script>
+    <style>
+        /* Tablo satır çizgilerini Aurora konseptine uygun belirginleştirme */
+        .table-dark tbody td {
+            border-bottom: 1px solid rgba(13, 202, 240, 0.8) !important;
+        }
+        .table-dark tbody tr:last-child td {
+            border-bottom: none !important;
+        }
+        .table-dark tbody tr:hover td {
+            background-color: rgba(255, 255, 255, 0.1) !important;
+        }
+    </style>
 }

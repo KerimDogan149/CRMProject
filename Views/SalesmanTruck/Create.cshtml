@@ -1,12 +1,12 @@
 @model CRMProject.Models.SalesmanTruck
 @{
-    ViewData["Title"] = "Yeni Salesman Truck";
+    ViewData["Title"] = "New Salesman Truck";
 }
 
 <div class="container mt-4 mb-5">
     <div class="d-flex justify-content-between align-items-center mb-4">
-        <h2 class="text-white">Yeni Ekle</h2>
-        <a asp-action="Index" class="btn btn-outline-info rounded-pill px-4">Geri Dön</a>
+        <h2 class="text-white">Add New</h2>
+        <a asp-action="Index" class="btn btn-outline-info rounded-0 px-4">Go Back</a>
     </div>
 
     <div class="card shadow">
@@ -14,15 +14,15 @@
             <form asp-action="Create" method="post">
                 <div class="row">
                     <div class="col-md-6 mb-3">
-                        <label class="form-label text-info">Ad</label>
+                        <label class="form-label text-info">First Name</label>
                         <input asp-for="FirstName" class="form-control" required />
                     </div>
                     <div class="col-md-6 mb-3">
-                        <label class="form-label text-info">Soyad</label>
+                        <label class="form-label text-info">Last Name</label>
                         <input asp-for="LastName" class="form-control" required />
                     </div>
                     <div class="col-12 text-end mt-4">
-                        <button type="submit" class="btn btn-info px-5 rounded-pill text-white fw-bold">Kaydet</button>
+                        <button type="submit" class="btn btn-info px-5 rounded-0 text-white fw-bold">Save</button>
                     </div>
                 </div>
             </form>

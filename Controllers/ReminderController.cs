@@ -23,7 +23,7 @@ namespace CRMProject.Controllers
         }
 
         [HttpGet]
-        public async Task<IActionResult> Index(DateTime? startDate, DateTime? endDate, bool myRemindersOnly = false, int page = 1)
+        public async Task<IActionResult> Index(DateTime? startDate, DateTime? endDate, bool myRemindersOnly = false, bool showCompleted = false, int page = 1)
         {
             var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
             
@@ -31,6 +31,9 @@ namespace CRMProject.Controllers
                             .Include(r => r.Customer)
                             .Include(r => r.AppUser)
                             .AsQueryable();
+
+            if (!showCompleted)
+                query = query.Where(r => r.Status != "Completed");
 
             if (myRemindersOnly)
                 query = query.Where(r => r.AppUserId == userId);
@@ -44,13 +47,14 @@ namespace CRMProject.Controllers
             var remindersList = await query.ToListAsync();
             var reminders = remindersList.OrderBy(r => r.CallDate).ThenBy(r => r.CallTime).ToList();
             
-            int pageSize = 50;
+            int pageSize = 25;
             int totalCount = reminders.Count;
             var pagedReminders = reminders.Skip((page - 1) * pageSize).Take(pageSize).ToList();
             
             ViewBag.StartDate = startDate?.ToString("yyyy-MM-dd");
             ViewBag.EndDate = endDate?.ToString("yyyy-MM-dd");
             ViewBag.MyRemindersOnly = myRemindersOnly;
+            ViewBag.ShowCompleted = showCompleted;
             ViewBag.CurrentUserId = userId;
             ViewBag.TotalCount = totalCount;
             ViewBag.CurrentPage = page;
@@ -94,7 +98,8 @@ namespace CRMProject.Controllers
                 customerId = r.CustomerId,
                 customerName = r.Customer.FirstName + " " + r.Customer.LastName,
                 time = r.CallTime.ToString(@"hh\:mm"),
-                note = r.Note
+                note = r.Note,
+                status = r.Status
             }).ToList();
 
             return Json(notifications);
@@ -150,6 +155,9 @@ namespace CRMProject.Controllers
             var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
             if (reminder.AppUserId != userId) 
                 return RedirectToAction("Details", "Customer", new { id = reminder.CustomerId }); // Sadece oluşturan kişi düzenleyebilir
+            
+            if (reminder.Status == "Completed")
+                return RedirectToAction("Details", "Customer", new { id = reminder.CustomerId }); // Tamamlanmış olanlar düzenlenemez
 
             ViewBag.CustomerName = $"{reminder.Customer.FirstName} {reminder.Customer.LastName} - {reminder.Customer.Company}";
             
@@ -164,6 +172,9 @@ namespace CRMProject.Controllers
 
             var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
             if (reminder.AppUserId != userId) 
+                return RedirectToAction("Details", "Customer", new { id = reminder.CustomerId });
+
+            if (reminder.Status == "Completed")
                 return RedirectToAction("Details", "Customer", new { id = reminder.CustomerId });
 
             reminder.CallDate = model.CallDate;
@@ -186,7 +197,7 @@ namespace CRMProject.Controllers
             var customerId = reminder.CustomerId;
             var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
             
-            if (reminder.AppUserId == userId)
+            if (reminder.AppUserId == userId && reminder.Status != "Completed")
             {
                 _reminderRepository.Remove(reminder);
                 await _reminderRepository.SaveAsync();

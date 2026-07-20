@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using CRMProject.Repositories;
 using CRMProject.Models;
 using System.Threading.Tasks;
+using Microsoft.AspNetCore.Identity;
 
 namespace CRMProject.Controllers
 {
@@ -42,7 +43,12 @@ namespace CRMProject.Controllers
         {
             if (ModelState.IsValid)
             {
-                // In a real app, hash password here
+                var hasher = new PasswordHasher<AppUser>();
+                if (!string.IsNullOrEmpty(user.Password))
+                {
+                    user.Password = hasher.HashPassword(user, user.Password);
+                }
+                
                 await _userRepository.AddAsync(user);
                 await _userRepository.SaveAsync();
                 return RedirectToAction(nameof(Index));
@@ -55,20 +61,53 @@ namespace CRMProject.Controllers
         {
             var user = await _userRepository.GetFirstOrDefaultAsync(u => u.Id == id);
             if (user == null) return NotFound();
+            
+            // Kullanıcı düzenleme ekranında şifre hash'ini görmesin diye boşaltıyoruz.
+            user.Password = ""; 
             return View(user);
         }
 
         [HttpPost]
-        public async Task<IActionResult> Edit(AppUser user)
+        public async Task<IActionResult> EditProfile(AppUser user)
         {
+            ModelState.Remove("Password");
+            
             if (ModelState.IsValid)
             {
-                // In a real app, hash password here if changed
-                _userRepository.Update(user);
-                await _userRepository.SaveAsync();
-                return RedirectToAction(nameof(Index));
+                var existingUser = await _userRepository.GetFirstOrDefaultAsync(u => u.Id == user.Id);
+                if (existingUser != null)
+                {
+                    existingUser.FirstName = user.FirstName;
+                    existingUser.LastName = user.LastName;
+                    existingUser.Email = user.Email;
+                    existingUser.Role = user.Role;
+                    
+                    _userRepository.Update(existingUser);
+                    await _userRepository.SaveAsync();
+                    return RedirectToAction(nameof(Index));
+                }
             }
-            return View(user);
+            return View("Edit", user);
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> ChangePassword(string id, string newPassword)
+        {
+            if (string.IsNullOrEmpty(newPassword))
+            {
+                return RedirectToAction("Edit", new { id = id });
+            }
+
+            var existingUser = await _userRepository.GetFirstOrDefaultAsync(u => u.Id == id);
+            if (existingUser != null)
+            {
+                var hasher = new PasswordHasher<AppUser>();
+                existingUser.Password = hasher.HashPassword(existingUser, newPassword);
+                
+                _userRepository.Update(existingUser);
+                await _userRepository.SaveAsync();
+            }
+            return RedirectToAction(nameof(Index));
         }
     }
 }
