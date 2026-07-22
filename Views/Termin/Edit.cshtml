@@ -128,6 +128,18 @@
                 </div>
 
                 <div class="mb-4">
+                    <label asp-for="TerminResult" class="form-label text-info fw-bold small">Termin Result</label>
+                    <select asp-for="TerminResult" class="form-select form-select-lg bg-dark text-white border-info border-opacity-50">
+                        <option value="Waiting">Waiting</option>
+                        <option value="Rugshowed">Rugshowed</option>
+                        <option value="No Sale">No Sale</option>
+                        <option value="They Cancelled">They Cancelled</option>
+                        <option value="We Cancelled">We Cancelled</option>
+                        <option value="Sold">Sold</option>
+                    </select>
+                </div>
+
+                <div class="mb-4">
                     <label asp-for="Note" class="form-label text-info fw-bold small">Visit Notes</label>
                     <textarea asp-for="Note" class="form-control bg-dark text-white border-info border-opacity-50" rows="3" placeholder="Additional notes about the visit..."></textarea>
                 </div>

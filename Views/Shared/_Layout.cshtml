@@ -302,28 +302,41 @@
                                 </a>
                             </li>
                             <li class="nav-item">
+                                <a class="nav-link px-3" asp-area="" asp-controller="Termin" asp-action="Calendar">
+                                    <i class="bi bi-calendar-range me-1"></i> Termin Calendar
+                                </a>
+                            </li>
+                            <li class="nav-item">
                                 <a class="nav-link px-3" asp-area="" asp-controller="Reminder" asp-action="Index">
                                     <i class="bi bi-calendar-check me-1"></i> Reminders
                                 </a>
                             </li>
-                            @if (User.IsInRole("Admin"))
-                            {
-                                <li class="nav-item">
-                                    <a class="nav-link px-3" asp-area="" asp-controller="User" asp-action="Index">
-                                        <i class="bi bi-person-gear me-1"></i> User Management
-                                    </a>
-                                </li>
-                                <li class="nav-item">
-                                    <a class="nav-link px-3" asp-area="" asp-controller="UserTime" asp-action="Timesheet">
-                                        <i class="bi bi-clock-history me-1 text-warning"></i> Timesheet
-                                    </a>
-                                </li>
-                            }
+
                         }
                     </ul>
                     <ul class="navbar-nav align-items-center">
                         @if (User.Identity != null && User.Identity.IsAuthenticated)
                         {
+                            @if (User.IsInRole("Admin"))
+                            {
+                                <li class="nav-item dropdown me-2">
+                                    <a class="nav-link px-3 dropdown-toggle" href="#" id="adminDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false" style="padding-top: 10px;">
+                                        <i class="bi bi-shield-lock-fill me-1"></i> Admin Panel
+                                    </a>
+                                    <ul class="dropdown-menu dropdown-menu-dark shadow border-info border-opacity-25" aria-labelledby="adminDropdown" style="background-color: #0b343d;">
+                                        <li>
+                                            <a class="dropdown-item py-2 dropdown-premium" asp-area="" asp-controller="User" asp-action="Index">
+                                                <i class="bi bi-person-gear me-2"></i> User Management
+                                            </a>
+                                        </li>
+                                        <li>
+                                            <a class="dropdown-item py-2 dropdown-premium" asp-area="" asp-controller="UserTime" asp-action="Timesheet">
+                                                <i class="bi bi-clock-history me-2"></i> Timesheet
+                                            </a>
+                                        </li>
+                                    </ul>
+                                </li>
+                            }
                             <!-- Bildirim Zili -->
                             <li class="nav-item dropdown me-4">
                                 <a class="nav-link dropdown-toggle position-relative" href="#" id="notificationDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false" style="padding-top: 10px;">

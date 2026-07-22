@@ -89,7 +89,12 @@ namespace CRMProject.Controllers
             
             if (!string.IsNullOrEmpty(phoneFilter))
             {
-                query = query.Where(c => (c.CellPhone != null && c.CellPhone.Contains(phoneFilter)) || (c.HomePhone != null && c.HomePhone.Contains(phoneFilter)));
+                query = query.Where(c => 
+                    (c.CellPhone != null && c.CellPhone.Contains(phoneFilter)) || 
+                    (c.HomePhone != null && c.HomePhone.Contains(phoneFilter)) ||
+                    (c.Phone2 != null && c.Phone2.Contains(phoneFilter)) ||
+                    (c.Phone3 != null && c.Phone3.Contains(phoneFilter)) ||
+                    (c.Phone4 != null && c.Phone4.Contains(phoneFilter)));
             }
 
             if (snoozeFilter == "Snoozed")
@@ -256,10 +261,10 @@ namespace CRMProject.Controllers
 
                     foreach (var row in rows)
                     {
-                        var purchaseVal = row.Cell(13)?.Value.ToString();
+                        var purchaseVal = row.Cell(16)?.Value.ToString();
                         
                         DateTime? trVisitDate = null;
-                        var trVisitCell = row.Cell(14);
+                        var trVisitCell = row.Cell(17);
                         if (!trVisitCell.IsEmpty())
                         {
                             if (trVisitCell.TryGetValue<DateTime>(out var dt))
@@ -295,10 +300,13 @@ namespace CRMProject.Controllers
                             City = row.Cell(6)?.Value.ToString(),
                             State = row.Cell(7)?.Value.ToString(),
                             ZipCode = row.Cell(8)?.Value.ToString(),
-                            HomePhone = row.Cell(9)?.Value.ToString(),
-                            CellPhone = row.Cell(10)?.Value.ToString(),
-                            Directory = row.Cell(11)?.Value.ToString(),
-                            PassedBy = row.Cell(12)?.Value.ToString(),
+                            HomePhone = FormatPhoneNumber(row.Cell(9)?.Value.ToString()),
+                            CellPhone = FormatPhoneNumber(row.Cell(10)?.Value.ToString()),
+                            Phone2 = FormatPhoneNumber(row.Cell(11)?.Value.ToString()),
+                            Phone3 = FormatPhoneNumber(row.Cell(12)?.Value.ToString()),
+                            Phone4 = FormatPhoneNumber(row.Cell(13)?.Value.ToString()),
+                            Directory = row.Cell(14)?.Value.ToString(),
+                            PassedBy = row.Cell(15)?.Value.ToString(),
                             Level = "Normal", // Default olarak "Normal" atanıyor
                             Purchase = string.IsNullOrWhiteSpace(purchaseVal) ? "NONE" : purchaseVal,
                             TrVisit = trVisitDate
@@ -321,6 +329,29 @@ namespace CRMProject.Controllers
             }
             
             return View();
+        }
+
+        private string FormatPhoneNumber(string phone)
+        {
+            if (string.IsNullOrWhiteSpace(phone)) return phone;
+            
+            var digits = new string(phone.Where(char.IsDigit).ToArray());
+            
+            if (digits.Length == 10)
+            {
+                return $"({digits.Substring(0, 3)}) {digits.Substring(3, 3)}-{digits.Substring(6, 4)}";
+            }
+            if (digits.Length == 11 && digits.StartsWith("1"))
+            {
+                return $"({digits.Substring(1, 3)}) {digits.Substring(4, 3)}-{digits.Substring(7, 4)}";
+            }
+            if (digits.Length == 12 && (digits.StartsWith("9") || digits.StartsWith("8")))
+            {
+                var tenDigits = digits.Substring(2);
+                return $"({tenDigits.Substring(0, 3)}) {tenDigits.Substring(3, 3)}-{tenDigits.Substring(6, 4)}";
+            }
+            
+            return phone; // Return original if not 10 or 11/12 digits
         }
 
         [HttpPost]

@@ -97,6 +97,15 @@ namespace CRMProject.Migrations
                     b.Property<string>("PassedBy")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("Phone2")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Phone3")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Phone4")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Purchase")
                         .HasColumnType("TEXT");
 
@@ -246,6 +255,10 @@ namespace CRMProject.Migrations
                         .HasColumnType("INTEGER");
 
                     b.Property<DateTime>("TerminDate")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("TerminResult")
+                        .IsRequired()
                         .HasColumnType("TEXT");
 
                     b.Property<TimeSpan>("TerminTime")

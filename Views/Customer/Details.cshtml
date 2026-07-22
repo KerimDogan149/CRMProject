@@ -245,6 +245,36 @@
                     <div class="info-value">@(string.IsNullOrEmpty(Model.HomePhone) ? "NONE" : Model.HomePhone)</div>
                 </div>
 
+                @if (!string.IsNullOrEmpty(Model.Phone2)) {
+                <div class="info-row">
+                    <div class="info-label">PHONE 2</div>
+                    <div class="info-value">
+                        <span>@Model.Phone2</span>
+                        <i class="bi bi-telephone action-icon" title="Call" onclick="window.location.href='tel:@Model.Phone2'"></i>
+                    </div>
+                </div>
+                }
+                
+                @if (!string.IsNullOrEmpty(Model.Phone3)) {
+                <div class="info-row">
+                    <div class="info-label">PHONE 3</div>
+                    <div class="info-value">
+                        <span>@Model.Phone3</span>
+                        <i class="bi bi-telephone action-icon" title="Call" onclick="window.location.href='tel:@Model.Phone3'"></i>
+                    </div>
+                </div>
+                }
+                
+                @if (!string.IsNullOrEmpty(Model.Phone4)) {
+                <div class="info-row">
+                    <div class="info-label">PHONE 4</div>
+                    <div class="info-value">
+                        <span>@Model.Phone4</span>
+                        <i class="bi bi-telephone action-icon" title="Call" onclick="window.location.href='tel:@Model.Phone4'"></i>
+                    </div>
+                </div>
+                }
+
                 <div class="info-row">
                     <div class="info-label">ADDRESS</div>
                     <div class="info-value">
@@ -525,16 +555,32 @@
                                 </div>
                             </div>
                             <div class="timeline-body">
-                                <div class="row mb-3">
-                                    <div class="col-md-4">
-                                        <span class="text-warning fw-bold small">TERMİN DATE:</span> <span class="text-white">@termin.TerminDate.ToString("dd MMM yyyy")</span>
+                                <div class="row mb-3 g-3">
+                                    <div class="col-6 col-md-3">
+                                        <div class="text-warning fw-bold small mb-1" style="font-size: 0.7rem; opacity: 0.8;">DATE</div>
+                                        <div class="text-white fw-bold">@termin.TerminDate.ToString("dd MMM yyyy")</div>
                                     </div>
-                                    <div class="col-md-4">
-                                        <span class="text-warning fw-bold small">TERMİN TIME:</span> <span class="text-white">@($"{termin.TerminTime.Hours:D2}:{termin.TerminTime.Minutes:D2}")</span>
+                                    <div class="col-6 col-md-3">
+                                        <div class="text-warning fw-bold small mb-1" style="font-size: 0.7rem; opacity: 0.8;">TIME</div>
+                                        <div class="text-white fw-bold">@($"{termin.TerminTime.Hours:D2}:{termin.TerminTime.Minutes:D2}")</div>
                                     </div>
-                                    <div class="col-md-4">
-                                        <span class="text-warning fw-bold small">SALESMAN:</span> 
-                                        <span class="badge bg-warning text-dark">@(termin.SalesmanTruck != null ? termin.SalesmanTruck.FirstName + " " + termin.SalesmanTruck.LastName : "Unassigned")</span>
+                                    <div class="col-6 col-md-3">
+                                        <div class="text-warning fw-bold small mb-1" style="font-size: 0.7rem; opacity: 0.8;">SALESMAN</div>
+                                        <div><span class="badge bg-warning text-dark">@(termin.SalesmanTruck != null ? termin.SalesmanTruck.FirstName + " " + termin.SalesmanTruck.LastName : "Unassigned")</span></div>
+                                    </div>
+                                    <div class="col-6 col-md-3">
+                                        <div class="text-warning fw-bold small mb-1" style="font-size: 0.7rem; opacity: 0.8;">RESULT</div>
+                                        <div>
+                                            @{
+                                                string resClass = "bg-secondary text-white";
+                                                if (termin.TerminResult == "Waiting") resClass = "bg-warning text-dark fw-bold";
+                                                else if (termin.TerminResult == "Sold") resClass = "bg-success text-white";
+                                                else if (termin.TerminResult == "Rugshowed") resClass = "bg-info text-dark fw-bold";
+                                                else if (termin.TerminResult == "No Sale") resClass = "bg-danger text-white opacity-75";
+                                                else if (termin.TerminResult != null && termin.TerminResult.Contains("Cancelled")) resClass = "bg-danger text-white";
+                                            }
+                                            <span class="badge @resClass">@(string.IsNullOrEmpty(termin.TerminResult) ? "Waiting" : termin.TerminResult)</span>
+                                        </div>
                                     </div>
                                 </div>
                                 

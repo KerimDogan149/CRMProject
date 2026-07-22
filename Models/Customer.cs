@@ -25,6 +25,9 @@ namespace CRMProject.Models
         
         public string? HomePhone { get; set; }
         public string? CellPhone { get; set; }
+        public string? Phone2 { get; set; }
+        public string? Phone3 { get; set; }
+        public string? Phone4 { get; set; }
         
         public string? Directory { get; set; } // Örn: ZEUGMA-2
         public string? PassedBy { get; set; } // Örn: HASAN UYGUN VEYA PASSED BY CUSTOMER

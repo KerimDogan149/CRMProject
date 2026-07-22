@@ -50,6 +50,19 @@
                         <label class="form-label text-info">Cell Phone</label>
                         <input asp-for="CellPhone" class="form-control" />
                     </div>
+                    
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label text-info">Phone 2</label>
+                        <input asp-for="Phone2" class="form-control" />
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label text-info">Phone 3</label>
+                        <input asp-for="Phone3" class="form-control" />
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label text-info">Phone 4</label>
+                        <input asp-for="Phone4" class="form-control" />
+                    </div>
 
                     <div class="col-md-6 mb-3">
                         <label class="form-label text-info">Purchase</label>
@@ -87,3 +100,40 @@
         </div>
     </div>
 </div>
+
+@section Scripts {
+    <script>
+        function formatPhoneNumber(value) {
+            if (!value) return value;
+            let phoneNumber = value.replace(/[^\d]/g, '');
+            
+            if (phoneNumber.length === 11 && phoneNumber.startsWith('1')) {
+                phoneNumber = phoneNumber.substring(1);
+            } else if (phoneNumber.length === 12 && (phoneNumber.startsWith('9') || phoneNumber.startsWith('8'))) {
+                phoneNumber = phoneNumber.substring(2);
+            }
+            
+            const phoneNumberLength = phoneNumber.length;
+            if (phoneNumberLength < 4) return phoneNumber;
+            if (phoneNumberLength < 7) {
+                return `(${phoneNumber.slice(0, 3)}) ${phoneNumber.slice(3)}`;
+            }
+            return `(${phoneNumber.slice(0, 3)}) ${phoneNumber.slice(3, 6)}-${phoneNumber.slice(6, 10)}`;
+        }
+
+        function setupPhoneMasks() {
+            const phoneInputs = ['HomePhone', 'CellPhone', 'Phone2', 'Phone3', 'Phone4'];
+            phoneInputs.forEach(id => {
+                const input = document.getElementById(id);
+                if (input) {
+                    input.addEventListener('input', function (e) {
+                        const formatted = formatPhoneNumber(e.target.value);
+                        e.target.value = formatted;
+                    });
+                }
+            });
+        }
+
+        document.addEventListener('DOMContentLoaded', setupPhoneMasks);
+    </script>
+}

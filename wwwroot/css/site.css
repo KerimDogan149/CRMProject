@@ -48,3 +48,14 @@ html {
 .ts-wrapper.single .ts-control:after {
     border-color: #0dcaf0 transparent transparent transparent !important;
 }
+
+/* Premium Dropdown Item Hover */
+.dropdown-premium {
+    color: #cbd5e1 !important;
+    transition: all 0.3s ease;
+}
+.dropdown-premium:hover {
+    background-color: rgba(13, 202, 240, 0.15) !important;
+    padding-left: 1.5rem !important;
+    color: #22d3ee !important;
+}

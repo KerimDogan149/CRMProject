@@ -1,0 +1,252 @@
+@{
+    ViewData["Title"] = "Termin Calendar";
+}
+
+<div class="container-fluid px-4 mt-4 mb-5">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="text-white mb-0"><i class="bi bi-calendar-range text-info me-2"></i>Termin Calendar</h2>
+            <small class="text-white-50">View all scheduled appointments and visits chronologically.</small>
+        </div>
+        <div class="d-flex align-items-center bg-dark p-2 rounded border border-info border-opacity-25 shadow-sm">
+            <label for="weekPicker" class="text-info me-3 fw-bold mb-0 text-nowrap"><i class="bi bi-search me-1"></i>Go to Week:</label>
+            <input type="text" id="weekPicker" class="form-control form-control-sm text-white border-secondary" placeholder="Select Week..." style="background-color: #0b343d; width: 200px; cursor: pointer;">
+        </div>
+    </div>
+
+    <div class="card shadow border-info border-opacity-25" style="background-color: #0b343d;">
+        <div class="card-body p-4">
+            <div id="terminCalendar"></div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <!-- FullCalendar -->
+    <script src='https://cdn.jsdelivr.net/npm/fullcalendar@6.1.8/index.global.min.js'></script>
+    
+    <!-- Flatpickr (İngilizce ve Amerikan formatı zorlamak için) -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/themes/dark.css">
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/plugins/weekSelect/weekSelect.js"></script>
+    
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            var fpInstance = null; // Flatpickr instance'ı global tutalım
+            
+            var calendarEl = document.getElementById('terminCalendar');
+            var calendar = new FullCalendar.Calendar(calendarEl, {
+                initialView: 'dayGridWeek',
+                themeSystem: 'standard',
+                headerToolbar: {
+                    left: 'prev,next today',
+                    center: 'title',
+                    right: '' 
+                },
+                height: 'auto',
+                events: '/Termin/GetCalendarEvents',
+                dayHeaderContent: function(args) {
+                    if (args.isToday) {
+                        return { html: `<div>${args.text} <span class="badge bg-info text-dark ms-1" style="font-size:0.7rem; vertical-align:middle;">Today</span></div>` };
+                    }
+                    return { html: `<div>${args.text}</div>` };
+                },
+                eventContent: function(arg) {
+                    var customerName = arg.event.title;
+                    var salesman = arg.event.extendedProps.salesman || '-';
+                    var cityStateZip = arg.event.extendedProps.cityStateZip || '-';
+                    var worker = arg.event.extendedProps.worker || '-';
+                    var result = arg.event.extendedProps.result || 'Waiting';
+                    var timeText = arg.event.start.toLocaleTimeString('en-US', {hour: '2-digit', minute:'2-digit', hour12: true});
+                    
+                    var resColor = "#ffc107"; // Warning
+                    var resTextClass = "text-dark";
+                    var icon = "bi-hourglass-split";
+                    
+                    if (result === "Sold") { resColor = "#198754"; resTextClass = "text-white"; icon = "bi-check-circle-fill"; }
+                    else if (result === "Rugshowed") { resColor = "#0dcaf0"; resTextClass = "text-dark"; icon = "bi-eye-fill"; }
+                    else if (result === "No Sale" || result.indexOf("Cancelled") !== -1) { resColor = "#dc3545"; resTextClass = "text-white"; icon = "bi-x-circle-fill"; }
+                    
+                    var html = `<div class="p-1 w-100 h-100 d-flex flex-column" style="line-height:1.4; overflow:hidden;">
+                        <div class="fw-bold text-truncate" style="font-size:0.85rem; color:#0dcaf0;"><i class="bi bi-truck me-1"></i>${salesman}</div>
+                        <div class="text-truncate mt-1" style="opacity:0.85; font-size:0.75rem;"><i class="bi bi-geo-alt-fill me-1"></i>${cityStateZip}</div>
+                        <div class="text-truncate mt-1 mb-1" style="font-size:0.85rem; font-weight:bold; color: #f8fafc;"><i class="bi bi-clock me-1"></i>${timeText}</div>
+                        <div class="mt-auto mb-1 text-truncate" style="font-size:0.7rem;">
+                            <span class="badge fw-bold" style="background-color:rgba(13, 202, 240, 0.15); color:#22d3ee; border:1px solid rgba(13,202,240,0.3);"><i class="bi bi-person me-1"></i>By @@${worker}</span>
+                        </div>
+                        <div class="mt-1 text-truncate" style="font-size:0.75rem;">
+                            <span class="badge fw-bold shadow-sm ${resTextClass}" style="background-color:${resColor}; border-radius: 4px;"><i class="bi ${icon} me-1"></i>${result}</span>
+                        </div>
+                    </div>`;
+                    return { html: html };
+                },
+                eventDidMount: function(info) {
+                    var worker = info.event.extendedProps.worker;
+                    var note = info.event.extendedProps.note;
+                    if(worker) {
+                        info.el.title = "Worker: " + worker + "\nNote: " + (note ? note : '-');
+                    }
+                },
+                // Takvim tarihi değiştiğinde (Today, Prev, Next tuşları) çalışır
+                datesSet: function(info) {
+                    if (fpInstance) {
+                        var date = info.start;
+                        // Flatpickr'ı sessizce (onChange tetiklemeden) güncelle
+                        fpInstance.setDate(date, false);
+                        
+                        var m = ('0' + (date.getMonth() + 1)).slice(-2);
+                        var d = ('0' + date.getDate()).slice(-2);
+                        var y = date.getFullYear();
+                        
+                        setTimeout(function() {
+                            fpInstance.input.value = m + '/' + d + '/' + y;
+                        }, 10);
+                    }
+                }
+            });
+            
+            calendar.render();
+
+            // Hafta Seçici (Flatpickr - Custom English Week Picker) Entegrasyonu
+            var weekPickerEl = document.getElementById('weekPicker');
+            if (weekPickerEl) {
+                fpInstance = flatpickr(weekPickerEl, {
+                    plugins: [new weekSelect({})],
+                    locale: "en", // İngilizce
+                    dateFormat: "m/d/Y", 
+                    onChange: function(selectedDates, dateStr, instance) {
+                        if (selectedDates && selectedDates.length > 0) {
+                            var date = selectedDates[0];
+                            
+                            // Eklentinin "Week 30" yazmasını engelleyip, zorla MM/DD/YYYY yazdırıyoruz
+                            var m = ('0' + (date.getMonth() + 1)).slice(-2);
+                            var d = ('0' + date.getDate()).slice(-2);
+                            var y = date.getFullYear();
+                            
+                            setTimeout(function() {
+                                instance.input.value = m + '/' + d + '/' + y;
+                            }, 10); // Eklenti kodunu ezmek için 10ms gecikme
+                            
+                            calendar.gotoDate(date);
+                        }
+                    }
+                });
+                
+                // Sayfa ilk yüklendiğinde, kutucuğa mevcut haftanın tarihini yazdır
+                var initialDate = calendar.view.activeStart;
+                if(initialDate) {
+                    var m = ('0' + (initialDate.getMonth() + 1)).slice(-2);
+                    var d = ('0' + initialDate.getDate()).slice(-2);
+                    var y = initialDate.getFullYear();
+                    setTimeout(function() {
+                        fpInstance.input.value = m + '/' + d + '/' + y;
+                    }, 50);
+                }
+            }
+        });
+    </script>
+    <style>
+        /* Placeholder yazısını bembeyaz ve belirgin yap */
+        #weekPicker::placeholder {
+            color: rgba(255, 255, 255, 0.9) !important;
+            opacity: 1; 
+        }
+        
+        /* Flatpickr Week Select Özel Temalandırma (Hafta boydan boya boyansın) */
+        .flatpickr-day.inRange, .flatpickr-day.prevMonthDay.inRange, .flatpickr-day.nextMonthDay.inRange, .flatpickr-day.today.inRange, .flatpickr-day.prevMonthDay.today.inRange, .flatpickr-day.nextMonthDay.today.inRange, .flatpickr-day:hover, .flatpickr-day.prevMonthDay:hover, .flatpickr-day.nextMonthDay:hover, .flatpickr-day:focus, .flatpickr-day.prevMonthDay:focus, .flatpickr-day.nextMonthDay:focus {
+            background: rgba(13, 202, 240, 0.3) !important;
+            border-color: rgba(13, 202, 240, 0.3) !important;
+        }
+        
+        /* FullCalendar Dark Theme Overrides for Aurora */
+        :root {
+            --fc-page-bg-color: transparent;
+            --fc-neutral-bg-color: #0b343d;
+            --fc-list-event-hover-bg-color: rgba(13, 202, 240, 0.1);
+            --fc-theme-standard-border-color: rgba(13, 202, 240, 0.15);
+        }
+        
+        .fc-theme-standard td, .fc-theme-standard th, .fc-theme-standard .fc-scrollgrid {
+            border-color: rgba(13, 202, 240, 0.15) !important;
+        }
+        
+        /* En üst başlık arka planı şeffaf beyaz olmasını engellemek için */
+        .fc .fc-col-header-cell {
+            background-color: #0b343d !important;
+        }
+
+        .fc .fc-toolbar-title {
+            color: #22d3ee;
+            font-weight: 800;
+            font-size: 1.5rem;
+            letter-spacing: 0.5px;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+        }
+
+        /* Butonları tam olarak btn-outline-info stiline çeviriyoruz */
+        .fc .fc-button-primary {
+            background-color: transparent !important;
+            border: 1px solid #0dcaf0 !important;
+            color: #0dcaf0 !important;
+            text-transform: capitalize;
+            font-weight: 600 !important;
+            border-radius: 4px !important;
+            padding: 6px 12px !important;
+            box-shadow: none !important;
+            transition: all 0.2s ease !important;
+        }
+        .fc .fc-button-primary:hover, .fc .fc-button-primary:not(:disabled).fc-button-active {
+            background-color: #0dcaf0 !important;
+            color: #000 !important;
+            box-shadow: 0 0 10px rgba(13, 202, 240, 0.4) !important;
+            transform: none;
+        }
+
+        .fc-col-header-cell-cushion, .fc-daygrid-day-number {
+            color: #ffffff !important;
+            text-decoration: none;
+            font-weight: 700;
+            font-size: 1.1rem;
+            padding: 8px !important;
+        }
+        .fc-col-header-cell-cushion:hover, .fc-daygrid-day-number:hover {
+            color: #22d3ee !important;
+        }
+        .fc-timegrid-slot-label-cushion {
+            color: #e2e8f0 !important;
+            font-weight: 600;
+        }
+        .fc-event {
+            cursor: pointer;
+            border-radius: 6px;
+            padding: 4px;
+            margin-bottom: 6px !important;
+            transition: transform 0.2s;
+            border-width: 1px !important;
+            overflow: hidden !important;
+            display: block !important;
+            white-space: normal !important;
+            word-wrap: break-word !important;
+        }
+        .fc-event:hover {
+            transform: scale(1.02);
+            z-index: 5 !important;
+            box-shadow: 0 4px 12px rgba(13, 202, 240, 0.3);
+        }
+        .fc .fc-daygrid-day-frame {
+            min-height: 200px; /* Gün sütunları hep uzun dursun */
+        }
+        .fc .fc-daygrid-day.fc-day-today {
+            background-color: rgba(13, 202, 240, 0.03) !important;
+        }
+        .fc .fc-list-empty {
+            background-color: transparent;
+            color: #cbd5e1;
+        }
+        .fc-list-day-cushion {
+            background-color: rgba(13, 202, 240, 0.1) !important;
+        }
+
+    </style>
+}

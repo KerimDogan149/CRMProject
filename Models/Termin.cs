@@ -25,6 +25,9 @@ namespace CRMProject.Models
         
         public string? Note { get; set; }
         
+        [Display(Name = "Termin Result")]
+        public string TerminResult { get; set; } = "Waiting";
+        
         // İlişkiler
         public int? SalesmanTruckId { get; set; }
         public SalesmanTruck? SalesmanTruck { get; set; }
