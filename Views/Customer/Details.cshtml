@@ -325,14 +325,14 @@
                 if (string.IsNullOrEmpty(mapQuery)) mapQuery = "Istanbul, Turkey"; // Fallback
             }
             <div class="card shadow-sm border-0 bg-transparent rounded overflow-hidden">
-                <a href="https://maps.google.com/?q=@mapQuery" target="_blank" title="Open in Google Maps" class="d-block" style="cursor: pointer;">
+                <a href="https://www.google.com/maps/search/?api=1&query=@mapQuery" target="_blank" title="Open in Google Maps" class="d-block" style="cursor: pointer;">
                     <iframe 
                         width="100%" 
                         height="250" 
                         style="border:0; pointer-events: none;" 
                         loading="lazy" 
                         allowfullscreen 
-                        src="https://maps.google.com/maps?q=@(Uri.EscapeDataString(mapQuery))&output=embed">
+                        src="https://www.google.com/maps?q=@(Uri.EscapeDataString(mapQuery))&output=embed">
                     </iframe>
                 </a>
             </div>
@@ -349,12 +349,17 @@
                     
                     <!-- Hızlı Not Butonları -->
                     <div class="mb-2 d-flex flex-wrap gap-2">
-                        <button type="button" class="btn btn-sm btn-outline-info rounded-1 fw-bold quick-note-btn">#Home</button>
-                        <button type="button" class="btn btn-sm btn-outline-info rounded-1 fw-bold quick-note-btn">#Work</button>
-                        <button type="button" class="btn btn-sm btn-outline-info rounded-1 fw-bold quick-note-btn">#Cell Hung Up</button>
-                        <button type="button" class="btn btn-sm btn-outline-warning rounded-1 fw-bold quick-note-btn">Not interested</button>
-                        <button type="button" class="btn btn-sm btn-outline-warning rounded-1 fw-bold quick-note-btn">Thank you wrong number</button>
+                        <button type="button" class="btn btn-sm btn-outline-info rounded-1 fw-bold quick-note-btn" data-text="#Cell@(string.IsNullOrEmpty(Model.CellPhone) ? "" : " " + Model.CellPhone)">#Cell</button>
+                        <button type="button" class="btn btn-sm btn-outline-info rounded-1 fw-bold quick-note-btn" data-text="#Home@(string.IsNullOrEmpty(Model.HomePhone) ? "" : " " + Model.HomePhone)">#Home</button>
+                        <button type="button" class="btn btn-sm btn-outline-info rounded-1 fw-bold quick-note-btn" data-text="#2@(string.IsNullOrEmpty(Model.Phone2) ? "" : " " + Model.Phone2)">#2</button>
+                        <button type="button" class="btn btn-sm btn-outline-info rounded-1 fw-bold quick-note-btn" data-text="#3@(string.IsNullOrEmpty(Model.Phone3) ? "" : " " + Model.Phone3)">#3</button>
+                        <button type="button" class="btn btn-sm btn-outline-info rounded-1 fw-bold quick-note-btn" data-text="#4@(string.IsNullOrEmpty(Model.Phone4) ? "" : " " + Model.Phone4)">#4</button>
+                        <button type="button" class="btn btn-sm btn-outline-info rounded-1 fw-bold quick-note-btn">Text</button>
+                        <button type="button" class="btn btn-sm btn-outline-warning rounded-1 fw-bold quick-note-btn">Hung Up</button>
                         <button type="button" class="btn btn-sm btn-outline-danger rounded-1 fw-bold quick-note-btn">Disconnect</button>
+                        <button type="button" class="btn btn-sm btn-outline-warning rounded-1 fw-bold quick-note-btn">Not Interested</button>
+                        <button type="button" class="btn btn-sm btn-outline-warning rounded-1 fw-bold quick-note-btn">No Thank You</button>
+                        <button type="button" class="btn btn-sm btn-outline-warning rounded-1 fw-bold quick-note-btn">Thank You Wrong Number</button>
                     </div>
 
                     <textarea id="mainNoteTextarea" name="noteText" class="form-control note-textarea" rows="4" placeholder="Add your note here..." required></textarea>
@@ -671,7 +676,13 @@
             
             quickBtns.forEach(function(btn) {
                 btn.addEventListener('click', function() {
-                    textarea.value = this.innerText;
+                    let insertText = this.getAttribute('data-text') || this.innerText;
+                    if (textarea.value.trim() === '') {
+                        textarea.value = insertText + ', ';
+                    } else {
+                        textarea.value = textarea.value.trim() + ' ' + insertText + ', ';
+                    }
+                    textarea.focus();
                 });
             });
 

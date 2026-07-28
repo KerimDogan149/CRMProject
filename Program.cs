@@ -51,6 +51,10 @@ using (var scope = app.Services.CreateScope())
 {
     var services = scope.ServiceProvider;
     var context = services.GetRequiredService<AppDbContext>();
+    
+    // Canlıya atıldığında eksik tabloları/sütunları otomatik günceller (Veri kaybı yaşanmaz!)
+    context.Database.Migrate();
+    
     if (!context.AppUsers.Any())
     {
         context.AppUsers.Add(new CRMProject.Models.AppUser 
