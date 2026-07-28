@@ -138,11 +138,27 @@
         transform: scale(1.1);
         filter: brightness(1.2);
     }
+    
+    .text-vibrant-green { color: #10b981 !important; text-shadow: 0 0 8px rgba(16,185,129,0.3); }
+    .btn-vibrant-green { background-color: #10b981 !important; color: white !important; border: 1px solid #10b981 !important; }
+    .btn-outline-vibrant-green { background-color: transparent !important; color: #10b981 !important; border: 1px solid transparent !important; transition: all 0.2s ease-in-out; }
+    .btn-outline-vibrant-green:hover { background-color: #10b981 !important; color: white !important; }
+
+    .text-trash-color { color: #f97316 !important; text-shadow: 0 0 8px rgba(249,115,22,0.3); }
+    .btn-trash-color { background-color: #f97316 !important; color: white !important; border: 1px solid #f97316 !important; }
+    .btn-outline-trash-color { background-color: transparent !important; color: #f97316 !important; border: 1px solid transparent !important; transition: all 0.2s ease-in-out; }
+    .btn-outline-trash-color:hover { background-color: #f97316 !important; color: white !important; }
 </style>
 
 <div class="container mt-4 mb-5">
     <div class="d-flex justify-content-between align-items-center mb-4">
-        <h2 class="text-white">@(string.IsNullOrEmpty(Model.FirstName) && string.IsNullOrEmpty(Model.LastName) ? "NONE" : $"{Model.FirstName} {Model.LastName}") <span class="text-info fs-4 ms-2">@(string.IsNullOrEmpty(Model.Company) ? "" : Model.Company)</span></h2>
+        <div>
+            <h2 class="text-white mb-2">@(string.IsNullOrEmpty(Model.FirstName) && string.IsNullOrEmpty(Model.LastName) ? "NONE" : $"{Model.FirstName} {Model.LastName}") <span class="text-info fs-4 ms-2">@(string.IsNullOrEmpty(Model.Company) ? "" : Model.Company)</span></h2>
+            <div>
+                <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-sm btn-warning fw-bold shadow-sm"><i class="bi bi-pencil-square"></i> Edit</a>
+                <a asp-action="Index" class="btn btn-sm btn-info text-dark ms-2 shadow-sm fw-bold"><i class="bi bi-arrow-left me-2"></i>Back to List</a>
+            </div>
+        </div>
         
         <!-- YENİ NAVİGASYON ALANI -->
         <div class="d-flex align-items-center rounded-0 p-1 shadow-sm" style="background-color: #0b343d; border: 1px solid rgba(34,211,238,0.3);">
@@ -178,19 +194,23 @@
         <div class="col-lg-4 mb-4">
             <!-- Level Toggle Butonları -->
             <div class="d-inline-flex mb-3 border border-info border-opacity-50 rounded" style="background-color: #0b343d; padding: 2px;">
-                <button type="button" class="btn px-3 fw-bold level-toggle-btn @(Model.Level == "Normal" || string.IsNullOrEmpty(Model.Level) ? "btn-info text-dark" : "btn-outline-info text-info border-0")" 
+                <button type="button" class="btn px-3 fw-bold level-toggle-btn @(Model.Level == "Normal" || string.IsNullOrEmpty(Model.Level) ? "btn-info text-dark" : "btn-outline-info border-0")" 
                         style="font-size: 0.75rem; padding: 2px 0;" data-level="Normal" data-customer-id="@Model.Id">Normal</button>
-                <button type="button" class="btn px-3 fw-bold level-toggle-btn @(Model.Level == "NNFF" ? "btn-danger text-white" : "btn-outline-danger text-danger border-0")" 
+                <button type="button" class="btn px-3 fw-bold level-toggle-btn @(Model.Level == "NNFF" ? "btn-danger text-white" : "btn-outline-danger border-0")" 
                         style="font-size: 0.75rem; padding: 2px 0;" data-level="NNFF" data-customer-id="@Model.Id">NNFF</button>
+                <button type="button" class="btn px-3 fw-bold level-toggle-btn @(Model.Level == "SOLD" || Model.Level == "Sold" ? "btn-vibrant-green" : "btn-outline-vibrant-green border-0")" 
+                        style="font-size: 0.75rem; padding: 2px 0;" data-level="Sold" data-customer-id="@Model.Id">Sold</button>
+                <button type="button" class="btn px-3 fw-bold level-toggle-btn @(Model.Level == "Trash" ? "btn-trash-color" : "btn-outline-trash-color border-0")" 
+                        style="font-size: 0.75rem; padding: 2px 0;" data-level="Trash" data-customer-id="@Model.Id">Trash</button>
             </div>
 
             <!-- Snooze Toggle Butonları -->
-            <form asp-action="ToggleSnooze" asp-route-id="@Model.Id" method="post" class="d-inline-flex mb-3 border border-warning border-opacity-50 rounded ms-2" style="background-color: #0b343d; padding: 2px;">
-                <button type="submit" name="isSnoozed" value="true" class="btn px-3 fw-bold @(Model.IsSnoozed ? "btn-warning text-dark" : "btn-outline-warning text-warning border-0")" 
-                        style="font-size: 0.75rem; padding: 2px 0;">Snoozed</button>
-                <button type="submit" name="isSnoozed" value="false" class="btn px-3 fw-bold @(!Model.IsSnoozed ? "btn-secondary text-white" : "btn-outline-secondary text-secondary border-0")" 
-                        style="font-size: 0.75rem; padding: 2px 0;">Not Snoozed</button>
-            </form>
+            <div class="d-inline-flex mb-3 border border-warning border-opacity-50 rounded ms-2" style="background-color: #0b343d; padding: 2px;">
+                <button type="button" id="btnSnoozeTrue" class="btn px-3 fw-bold snooze-toggle-btn @(Model.IsSnoozed ? "btn-warning text-dark" : "btn-outline-warning border-0")" 
+                        style="font-size: 0.75rem; padding: 2px 0;" data-snoozed="true" data-customer-id="@Model.Id">Snoozed</button>
+                <button type="button" id="btnSnoozeFalse" class="btn px-3 fw-bold snooze-toggle-btn @(!Model.IsSnoozed ? "btn-secondary text-white" : "btn-outline-secondary border-0")" 
+                        style="font-size: 0.75rem; padding: 2px 0;" data-snoozed="false" data-customer-id="@Model.Id">Not Snoozed</button>
+            </div>
 
             <div class="profile-card mb-4">
                 
@@ -210,7 +230,7 @@
                 <div class="info-row">
                     <div class="info-label">LEVEL</div>
                     <div class="info-value">
-                        <span id="customerLevelDisplay" class="fw-bold @(Model.Level == "NNFF" ? "text-danger" : (Model.Level == "SOLD" ? "text-success" : (Model.Level == "HOT" ? "text-warning" : "text-info")))">
+                        <span id="customerLevelDisplay" class="fw-bold @(Model.Level == "NNFF" ? "text-danger" : (Model.Level == "SOLD" || Model.Level == "Sold" ? "text-vibrant-green" : (Model.Level == "HOT" ? "text-warning" : (Model.Level == "Trash" ? "text-trash-color" : "text-info"))))">
                             @(string.IsNullOrEmpty(Model.Level) ? "Normal" : Model.Level)
                         </span>
                     </div>
@@ -218,7 +238,7 @@
                 
                 <div class="info-row">
                     <div class="info-label">SNOOZE</div>
-                    <div class="info-value">
+                    <div class="info-value" id="snoozeStatusDisplay">
                         @if (Model.IsSnoozed) {
                             <span class="text-warning fw-bold">Snoozed</span>
                         } else {
@@ -232,20 +252,27 @@
                     <div class="info-value">@(string.IsNullOrEmpty(Model.Type) ? "NONE" : Model.Type)</div>
                 </div>
 
+                @if (!string.IsNullOrWhiteSpace(Model.CellPhone) && Model.CellPhone.Trim().ToUpper() != "NONE") {
                 <div class="info-row">
                     <div class="info-label">CELL PHONE</div>
                     <div class="info-value">
-                        <span>@(string.IsNullOrEmpty(Model.CellPhone) ? "NONE" : Model.CellPhone)</span>
+                        <span>@Model.CellPhone</span>
                         <i class="bi bi-telephone action-icon" title="Call" onclick="window.location.href='tel:@Model.CellPhone'"></i>
                     </div>
                 </div>
+                }
                 
+                @if (!string.IsNullOrWhiteSpace(Model.HomePhone) && Model.HomePhone.Trim().ToUpper() != "NONE") {
                 <div class="info-row">
                     <div class="info-label">HOME PHONE</div>
-                    <div class="info-value">@(string.IsNullOrEmpty(Model.HomePhone) ? "NONE" : Model.HomePhone)</div>
+                    <div class="info-value">
+                        <span>@Model.HomePhone</span>
+                        <i class="bi bi-telephone action-icon" title="Call" onclick="window.location.href='tel:@Model.HomePhone'"></i>
+                    </div>
                 </div>
+                }
 
-                @if (!string.IsNullOrEmpty(Model.Phone2)) {
+                @if (!string.IsNullOrWhiteSpace(Model.Phone2) && Model.Phone2.Trim().ToUpper() != "NONE") {
                 <div class="info-row">
                     <div class="info-label">PHONE 2</div>
                     <div class="info-value">
@@ -255,7 +282,7 @@
                 </div>
                 }
                 
-                @if (!string.IsNullOrEmpty(Model.Phone3)) {
+                @if (!string.IsNullOrWhiteSpace(Model.Phone3) && Model.Phone3.Trim().ToUpper() != "NONE") {
                 <div class="info-row">
                     <div class="info-label">PHONE 3</div>
                     <div class="info-value">
@@ -265,7 +292,7 @@
                 </div>
                 }
                 
-                @if (!string.IsNullOrEmpty(Model.Phone4)) {
+                @if (!string.IsNullOrWhiteSpace(Model.Phone4) && Model.Phone4.Trim().ToUpper() != "NONE") {
                 <div class="info-row">
                     <div class="info-label">PHONE 4</div>
                     <div class="info-value">
@@ -457,7 +484,7 @@
                                         <input type="hidden" name="customerId" value="@Model.Id" />
                                         <textarea name="updatedText" class="form-control mb-2" rows="3" style="background-color: white; color: black;" required>@note.NoteText</textarea>
                                         <div class="text-end">
-                                            <button type="button" class="btn btn-sm btn-outline-info btn-timeline-add rounded-0 me-2 px-3" onclick="toggleEdit(@note.Id)">Cancel</button>
+                                            <button type="button" class="btn btn-sm btn-info text-dark shadow-sm fw-bold me-2 px-3" onclick="toggleEdit(@note.Id)">Cancel</button>
                                             <button type="submit" class="btn btn-sm btn-info text-white shadow-sm btn-timeline-add rounded-0 px-3">Update</button>
                                         </div>
                                     </form>
@@ -708,19 +735,31 @@
                                 let l = b.getAttribute('data-level');
                                 if (l === 'Normal') {
                                     b.classList.remove('btn-info', 'text-dark');
-                                    b.classList.add('btn-outline-info', 'text-info', 'border-0');
+                                    b.classList.add('btn-outline-info', 'border-0');
                                 } else if (l === 'NNFF') {
                                     b.classList.remove('btn-danger', 'text-white');
-                                    b.classList.add('btn-outline-danger', 'text-danger', 'border-0');
+                                    b.classList.add('btn-outline-danger', 'border-0');
+                                } else if (l === 'Sold' || l === 'SOLD') {
+                                    b.classList.remove('btn-vibrant-green');
+                                    b.classList.add('btn-outline-vibrant-green', 'border-0');
+                                } else if (l === 'Trash') {
+                                    b.classList.remove('btn-trash-color');
+                                    b.classList.add('btn-outline-trash-color', 'border-0');
                                 }
                             });
                             
                             if (newLevel === 'Normal') {
-                                this.classList.remove('btn-outline-info', 'text-info', 'border-0');
+                                this.classList.remove('btn-outline-info', 'border-0');
                                 this.classList.add('btn-info', 'text-dark');
                             } else if (newLevel === 'NNFF') {
-                                this.classList.remove('btn-outline-danger', 'text-danger', 'border-0');
+                                this.classList.remove('btn-outline-danger', 'border-0');
                                 this.classList.add('btn-danger', 'text-white');
+                            } else if (newLevel === 'Sold') {
+                                this.classList.remove('btn-outline-vibrant-green', 'border-0');
+                                this.classList.add('btn-vibrant-green');
+                            } else if (newLevel === 'Trash') {
+                                this.classList.remove('btn-outline-trash-color', 'border-0');
+                                this.classList.add('btn-trash-color');
                             }
                             
                             // Update display text and color
@@ -730,15 +769,60 @@
                             displaySpan.className = 'fw-bold'; // reset
                             if (data.newLevel === 'NNFF') {
                                 displaySpan.classList.add('text-danger');
-                            } else if (data.newLevel === 'SOLD') {
-                                displaySpan.classList.add('text-success');
+                            } else if (data.newLevel === 'Sold' || data.newLevel === 'SOLD') {
+                                displaySpan.classList.add('text-vibrant-green');
                             } else if (data.newLevel === 'HOT') {
                                 displaySpan.classList.add('text-warning');
+                            } else if (data.newLevel === 'Trash') {
+                                displaySpan.classList.add('text-trash-color');
                             } else {
                                 displaySpan.classList.add('text-info');
                             }
                         } else {
                             alert('An error occurred while updating the level.');
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Error:', error);
+                        alert('A network error occurred.');
+                    });
+                });
+            });
+
+            // Snooze Toggle AJAX Logic
+            var snoozeBtns = document.querySelectorAll('.snooze-toggle-btn');
+            snoozeBtns.forEach(function(btn) {
+                btn.addEventListener('click', function() {
+                    var isSnoozed = this.getAttribute('data-snoozed');
+                    var custId = this.getAttribute('data-customer-id');
+                    
+                    fetch('/Customer/ToggleSnooze', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/x-www-form-urlencoded',
+                            'X-Requested-With': 'XMLHttpRequest'
+                        },
+                        body: 'id=' + custId + '&isSnoozed=' + isSnoozed
+                    })
+                    .then(response => response.json())
+                    .then(data => {
+                        if(data.success) {
+                            var btnTrue = document.getElementById('btnSnoozeTrue');
+                            var btnFalse = document.getElementById('btnSnoozeFalse');
+                            var displayVal = document.getElementById('snoozeStatusDisplay');
+                            
+                            // data.isSnoozed could be boolean or string
+                            if (data.isSnoozed === true || data.isSnoozed === 'true') {
+                                btnTrue.className = 'btn px-3 fw-bold snooze-toggle-btn btn-warning text-dark';
+                                btnFalse.className = 'btn px-3 fw-bold snooze-toggle-btn btn-outline-secondary border-0';
+                                displayVal.innerHTML = '<span class="text-warning fw-bold">Snoozed</span>';
+                            } else {
+                                btnTrue.className = 'btn px-3 fw-bold snooze-toggle-btn btn-outline-warning border-0';
+                                btnFalse.className = 'btn px-3 fw-bold snooze-toggle-btn btn-secondary text-white';
+                                displayVal.innerHTML = '<span class="text-secondary">Not Snoozed</span>';
+                            }
+                        } else {
+                            alert('An error occurred while toggling snooze.');
                         }
                     })
                     .catch(error => {

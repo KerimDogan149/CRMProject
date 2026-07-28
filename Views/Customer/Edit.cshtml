@@ -1,0 +1,232 @@
+@model CRMProject.Models.Customer
+@{
+    ViewData["Title"] = "Edit Customer";
+}
+
+<div class="container mt-4 mb-5">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="text-white mb-0"><i class="bi bi-person-lines-fill text-warning me-2"></i>Edit Customer</h2>
+            <small class="text-info">Update existing customer details.</small>
+        </div>
+        <a asp-action="Details" asp-route-id="@Model?.Id" class="btn btn-info text-dark shadow-sm fw-bold"><i class="bi bi-arrow-left me-2"></i>Back to Details</a>
+    </div>
+
+    <div class="card shadow">
+        <div class="card-body bg-transparent">
+            <form asp-action="Edit" method="post">
+                <input type="hidden" asp-for="Id" />
+                <div asp-validation-summary="All" class="text-danger mb-3 fw-bold"></div>
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label text-info">Company Name</label>
+                        <input asp-for="Company" class="form-control" />
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label text-info">Type</label>
+                        <input asp-for="Type" class="form-control" />
+                    </div>
+                    
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label text-info">First Name</label>
+                        <input asp-for="FirstName" class="form-control" />
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label text-info">Last Name</label>
+                        <input asp-for="LastName" class="form-control" />
+                    </div>
+
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label text-info">Directory</label>
+                        <input asp-for="Directory" class="form-control" />
+                    </div>
+
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label text-info">Passed By</label>
+                        <div id="passedBySelectWrapper" class="d-flex align-items-center gap-2">
+                            <select id="passedBySelect" class="form-select flex-grow-1" placeholder="Select Passed By...">
+                                <option value="">-- Select Passed By --</option>
+                                @if(ViewBag.PassedByOptions != null) {
+                                    foreach(var pb in ViewBag.PassedByOptions) {
+                                        <option value="@pb">@pb</option>
+                                    }
+                                }
+                            </select>
+                            <button type="button" class="btn btn-premium-add" id="btnShowNewPassedBy" title="Add New Passed By"><i class="bi bi-plus-lg fw-bold"></i></button>
+                        </div>
+                        <div id="passedByInputWrapper" class="d-none align-items-center gap-2">
+                            <input id="passedByInput" type="text" class="form-control flex-grow-1 premium-input" placeholder="Type New Passed By" style="height: 38px;" />
+                            <button type="button" class="btn btn-premium-cancel" id="btnCancelNewPassedBy" title="Cancel"><i class="bi bi-x-lg fw-bold"></i></button>
+                        </div>
+                        <input type="hidden" asp-for="PassedBy" id="PassedBy" />
+                        <input type="hidden" name="IsNewPassedBy" id="IsNewPassedBy" value="false" />
+                    </div>
+                    
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label text-info">Home Phone</label>
+                        <input asp-for="HomePhone" class="form-control" />
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label text-info">Cell Phone</label>
+                        <input asp-for="CellPhone" class="form-control" />
+                    </div>
+                    
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label text-info">Phone 2</label>
+                        <input asp-for="Phone2" class="form-control" />
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label text-info">Phone 3</label>
+                        <input asp-for="Phone3" class="form-control" />
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label text-info">Phone 4</label>
+                        <input asp-for="Phone4" class="form-control" />
+                    </div>
+
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label text-info">Purchase</label>
+                        <textarea asp-for="Purchase" class="form-control" rows="1"></textarea>
+                    </div>
+
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label text-info">TR Visit Date</label>
+                        <input asp-for="TrVisit" type="date" class="form-control" />
+                    </div>
+
+                    <div class="col-12 mb-3">
+                        <label class="form-label text-info">Address</label>
+                        <input asp-for="Address" class="form-control" />
+                    </div>
+
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label text-info">City</label>
+                        <input asp-for="City" class="form-control" />
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label text-info">State</label>
+                        <input asp-for="State" class="form-control" />
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label text-info">Zip Code</label>
+                        <input asp-for="ZipCode" class="form-control" />
+                    </div>
+
+                    <div class="col-12 text-end mt-4">
+                        <button type="submit" class="btn btn-info px-5 rounded-0 text-white fw-bold">Save</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function formatPhoneNumber(value) {
+            if (!value) return value;
+            let phoneNumber = value.replace(/[^\d]/g, '');
+            
+            if (phoneNumber.length === 11 && phoneNumber.startsWith('1')) {
+                phoneNumber = phoneNumber.substring(1);
+            } else if (phoneNumber.length === 12 && (phoneNumber.startsWith('9') || phoneNumber.startsWith('8'))) {
+                phoneNumber = phoneNumber.substring(2);
+            }
+            
+            const phoneNumberLength = phoneNumber.length;
+            if (phoneNumberLength < 4) return phoneNumber;
+            if (phoneNumberLength < 7) {
+                return `(${phoneNumber.slice(0, 3)}) ${phoneNumber.slice(3)}`;
+            }
+            return `(${phoneNumber.slice(0, 3)}) ${phoneNumber.slice(3, 6)}-${phoneNumber.slice(6, 10)}`;
+        }
+
+        function setupPhoneMasks() {
+            const phoneInputs = ['HomePhone', 'CellPhone', 'Phone2', 'Phone3', 'Phone4'];
+            phoneInputs.forEach(id => {
+                const input = document.getElementById(id);
+                if (input) {
+                    input.addEventListener('input', function (e) {
+                        const formatted = formatPhoneNumber(e.target.value);
+                        e.target.value = formatted;
+                    });
+                }
+            });
+        }
+
+        var passedBySelect;
+        document.addEventListener('DOMContentLoaded', function() {
+            setupPhoneMasks();
+
+            // Tom Select for PassedBy
+            passedBySelect = new TomSelect('#passedBySelect', {
+                plugins: ['remove_button'],
+                create: false,
+                maxOptions: 1000,
+                sortField: { field: "text", direction: "asc" },
+                onChange: function(value) {
+                    document.getElementById('PassedBy').value = value;
+                }
+            });
+
+            const selectWrapper = document.getElementById('passedBySelectWrapper');
+            const inputWrapper = document.getElementById('passedByInputWrapper');
+            const hiddenInput = document.getElementById('PassedBy');
+            const textInput = document.getElementById('passedByInput');
+            
+            // Edit modu için mevcut değeri seç
+            if (hiddenInput.value) {
+                passedBySelect.setValue(hiddenInput.value, true);
+            }
+
+            document.getElementById('btnShowNewPassedBy').addEventListener('click', function() {
+                selectWrapper.classList.remove('d-flex');
+                selectWrapper.classList.add('d-none');
+                
+                inputWrapper.classList.remove('d-none');
+                inputWrapper.classList.add('d-flex');
+                
+                document.getElementById('IsNewPassedBy').value = 'true';
+                
+                passedBySelect.clear();
+                hiddenInput.value = '';
+                textInput.value = '';
+                textInput.focus();
+            });
+
+            document.getElementById('btnCancelNewPassedBy').addEventListener('click', function() {
+                inputWrapper.classList.remove('d-flex');
+                inputWrapper.classList.add('d-none');
+                
+                selectWrapper.classList.remove('d-none');
+                selectWrapper.classList.add('d-flex');
+                
+                document.getElementById('IsNewPassedBy').value = 'false';
+                
+                textInput.value = '';
+                hiddenInput.value = passedBySelect.getValue();
+            });
+
+            textInput.addEventListener('input', function(e) {
+                hiddenInput.value = e.target.value;
+            });
+
+            const form = document.querySelector('form');
+            if (form) {
+                form.addEventListener('submit', function(e) {
+                    if (inputWrapper.classList.contains('d-flex')) {
+                        const typedValue = textInput.value.trim().toLowerCase();
+                        if (typedValue) {
+                            const options = Array.from(passedBySelect.options);
+                            const exists = options.some(opt => opt.value && opt.value.toLowerCase() === typedValue);
+                            if (exists) {
+                                e.preventDefault();
+                                alert('This Passed By already exists in the list! Please select it from the dropdown instead of creating a new one.');
+                            }
+                        }
+                    }
+                });
+            }
+        });
+    </script>
+}

@@ -4,9 +4,12 @@
 }
 
 <div class="container mt-4 mb-5">
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <h2 class="text-white">Add New Customer</h2>
-        <a asp-action="Index" class="btn btn-outline-info rounded-0 px-4">Go Back</a>
+    <div class="d-flex justify-content-between align-items-center mb-4 mt-4">
+        <div>
+            <h2 class="text-white mb-0"><i class="bi bi-person-plus-fill text-primary me-2"></i>Add New Customer</h2>
+            <small class="text-info">Fill in the details below to add a new customer.</small>
+        </div>
+        <a asp-action="Index" class="btn btn-info text-dark shadow-sm fw-bold px-4"><i class="bi bi-arrow-left me-2"></i>Go Back</a>
     </div>
 
     <div class="card shadow">
@@ -39,7 +42,23 @@
 
                     <div class="col-md-6 mb-3">
                         <label class="form-label text-info">Passed By</label>
-                        <input asp-for="PassedBy" class="form-control" />
+                        <div id="passedBySelectWrapper" class="d-flex align-items-center gap-2">
+                            <select id="passedBySelect" class="form-select flex-grow-1" placeholder="Select Passed By...">
+                                <option value="">-- Select Passed By --</option>
+                                @if(ViewBag.PassedByOptions != null) {
+                                    foreach(var pb in ViewBag.PassedByOptions) {
+                                        <option value="@pb">@pb</option>
+                                    }
+                                }
+                            </select>
+                            <button type="button" class="btn btn-premium-add" id="btnShowNewPassedBy" title="Add New Passed By"><i class="bi bi-plus-lg fw-bold"></i></button>
+                        </div>
+                        <div id="passedByInputWrapper" class="d-none align-items-center gap-2">
+                            <input id="passedByInput" type="text" class="form-control flex-grow-1 premium-input" placeholder="Type New Passed By" style="height: 38px;" />
+                            <button type="button" class="btn btn-premium-cancel" id="btnCancelNewPassedBy" title="Cancel"><i class="bi bi-x-lg fw-bold"></i></button>
+                        </div>
+                        <input type="hidden" asp-for="PassedBy" id="PassedBy" />
+                        <input type="hidden" name="IsNewPassedBy" id="IsNewPassedBy" value="false" />
                     </div>
                     
                     <div class="col-md-6 mb-3">
@@ -134,6 +153,74 @@
             });
         }
 
-        document.addEventListener('DOMContentLoaded', setupPhoneMasks);
+        var passedBySelect;
+        document.addEventListener('DOMContentLoaded', function() {
+            setupPhoneMasks();
+
+            // Tom Select for PassedBy
+            passedBySelect = new TomSelect('#passedBySelect', {
+                plugins: ['remove_button'],
+                create: false,
+                maxOptions: 1000,
+                sortField: { field: "text", direction: "asc" },
+                onChange: function(value) {
+                    document.getElementById('PassedBy').value = value;
+                }
+            });
+
+            const selectWrapper = document.getElementById('passedBySelectWrapper');
+            const inputWrapper = document.getElementById('passedByInputWrapper');
+            const hiddenInput = document.getElementById('PassedBy');
+            const textInput = document.getElementById('passedByInput');
+
+            document.getElementById('btnShowNewPassedBy').addEventListener('click', function() {
+                selectWrapper.classList.remove('d-flex');
+                selectWrapper.classList.add('d-none');
+                
+                inputWrapper.classList.remove('d-none');
+                inputWrapper.classList.add('d-flex');
+                
+                document.getElementById('IsNewPassedBy').value = 'true';
+                
+                passedBySelect.clear();
+                hiddenInput.value = '';
+                textInput.value = '';
+                textInput.focus();
+            });
+
+            document.getElementById('btnCancelNewPassedBy').addEventListener('click', function() {
+                inputWrapper.classList.remove('d-flex');
+                inputWrapper.classList.add('d-none');
+                
+                selectWrapper.classList.remove('d-none');
+                selectWrapper.classList.add('d-flex');
+                
+                document.getElementById('IsNewPassedBy').value = 'false';
+                
+                textInput.value = '';
+                hiddenInput.value = passedBySelect.getValue();
+            });
+
+            textInput.addEventListener('input', function(e) {
+                hiddenInput.value = e.target.value;
+            });
+
+            const form = document.querySelector('form');
+            if (form) {
+                form.addEventListener('submit', function(e) {
+                    if (inputWrapper.classList.contains('d-flex')) {
+                        const typedValue = textInput.value.trim().toLowerCase();
+                        if (typedValue) {
+                            const options = Array.from(passedBySelect.options);
+                            const exists = options.some(opt => opt.value && opt.value.toLowerCase() === typedValue);
+                            if (exists) {
+                                e.preventDefault();
+                                alert('This Passed By already exists in the list! Please select it from the dropdown instead of creating a new one.');
+                            }
+                        }
+                    }
+                });
+            }
+        });
     </script>
 }

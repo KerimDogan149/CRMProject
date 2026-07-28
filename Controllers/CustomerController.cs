@@ -38,8 +38,7 @@ namespace CRMProject.Controllers
             "FLORIDA-FL 2 33351-34997"
         };
 
-        [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
-        public async Task<IActionResult> Index(int page = 1, string stateFilter = "", string zipGroupFilter = "", string zipCodeFilter = "", DateTime? trVisitStart = null, DateTime? trVisitEnd = null, int? idFilter = null, string phoneFilter = "", string snoozeFilter = "All", string sortBy = "Default")
+        public async Task<IActionResult> Index(int page = 1, [FromQuery] List<string> stateFilter = null, string levelFilter = "", string zipGroupFilter = "", string zipCodeFilter = "", DateTime? trVisitStart = null, DateTime? trVisitEnd = null, int? idFilter = null, string phoneFilter = "", string snoozeFilter = "All", string passedByFilter = "", string sortBy = "Default")
         {
             int pageSize = 25;
             
@@ -50,7 +49,24 @@ namespace CRMProject.Controllers
                             .OrderBy(s => s)
                             .ToListAsync();
             ViewBag.States = states;
-            ViewBag.StateFilter = stateFilter;
+            var selectedStatesList = new List<string>();
+            if (stateFilter != null && stateFilter.Any())
+            {
+                selectedStatesList = stateFilter.SelectMany(s => s.Split(',')).Select(s => s.Trim()).Where(s => !string.IsNullOrEmpty(s)).ToList();
+            }
+            ViewBag.StateFilter = string.Join(",", selectedStatesList);
+            
+            ViewBag.LevelFilter = levelFilter ?? "";
+
+            var passedByOptions = await _customerRepository.GetQueryable()
+                            .Where(c => !string.IsNullOrEmpty(c.PassedBy))
+                            .Select(c => c.PassedBy!)
+                            .Distinct()
+                            .OrderBy(p => p)
+                            .ToListAsync();
+            ViewBag.PassedByOptions = passedByOptions;
+            ViewBag.PassedByFilter = passedByFilter ?? "";
+            
             ViewBag.ZipGroups = ZipGroups;
             ViewBag.ZipGroupFilter = zipGroupFilter;
             ViewBag.ZipCodeFilter = zipCodeFilter;
@@ -77,9 +93,26 @@ namespace CRMProject.Controllers
                 query = query.Where(c => c.Id == idFilter.Value);
             }
             
-            if (!string.IsNullOrEmpty(stateFilter))
+            if (selectedStatesList.Any())
             {
-                query = query.Where(c => c.State == stateFilter);
+                query = query.Where(c => selectedStatesList.Contains(c.State));
+            }
+            
+            if (!string.IsNullOrEmpty(levelFilter))
+            {
+                if (string.Equals(levelFilter, "Normal", StringComparison.OrdinalIgnoreCase))
+                {
+                    query = query.Where(c => string.IsNullOrEmpty(c.Level) || c.Level.ToLower() == "normal");
+                }
+                else
+                {
+                    query = query.Where(c => !string.IsNullOrEmpty(c.Level) && c.Level.ToLower() == levelFilter.ToLower());
+                }
+            }
+
+            if (!string.IsNullOrEmpty(passedByFilter))
+            {
+                query = query.Where(c => c.PassedBy == passedByFilter);
             }
             
             if (!string.IsNullOrEmpty(zipCodeFilter))
@@ -168,21 +201,118 @@ namespace CRMProject.Controllers
         }
 
         [HttpGet]
-        public IActionResult Create()
+        public async Task<IActionResult> Create()
         {
+            ViewBag.PassedByOptions = await _customerRepository.GetQueryable()
+                            .Where(c => !string.IsNullOrEmpty(c.PassedBy))
+                            .Select(c => c.PassedBy!)
+                            .Distinct()
+                            .OrderBy(p => p)
+                            .ToListAsync();
             return View();
         }
 
         [HttpPost]
-        public async Task<IActionResult> Create(Customer customer)
+        public async Task<IActionResult> Create(Customer customer, bool IsNewPassedBy = false)
         {
             if (ModelState.IsValid)
             {
+                if (IsNewPassedBy && !string.IsNullOrWhiteSpace(customer.PassedBy))
+                {
+                    var exists = await _customerRepository.GetQueryable()
+                        .AnyAsync(c => c.PassedBy != null && c.PassedBy.ToLower() == customer.PassedBy.ToLower());
+                    
+                    if (exists)
+                    {
+                        ModelState.AddModelError("PassedBy", "This Passed By already exists in the system. Please select it from the dropdown instead of creating a new one.");
+                        
+                        ViewBag.PassedByOptions = await _customerRepository.GetQueryable()
+                            .Where(c => !string.IsNullOrEmpty(c.PassedBy))
+                            .Select(c => c.PassedBy!)
+                            .Distinct()
+                            .OrderBy(p => p)
+                            .ToListAsync();
+                            
+                        return View(customer);
+                    }
+                }
+
                 await _customerRepository.AddAsync(customer);
                 await _customerRepository.SaveAsync();
                 TempData["SuccessMessage"] = "Customer added successfully.";
                 return RedirectToAction(nameof(Index));
             }
+
+            ViewBag.PassedByOptions = await _customerRepository.GetQueryable()
+                            .Where(c => !string.IsNullOrEmpty(c.PassedBy))
+                            .Select(c => c.PassedBy!)
+                            .Distinct()
+                            .OrderBy(p => p)
+                            .ToListAsync();
+            return View(customer);
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> Edit(int id)
+        {
+            var customer = await _customerRepository.GetFirstOrDefaultAsync(c => c.Id == id);
+            if (customer == null)
+            {
+                return NotFound();
+            }
+
+            ViewBag.PassedByOptions = await _customerRepository.GetQueryable()
+                            .Where(c => !string.IsNullOrEmpty(c.PassedBy))
+                            .Select(c => c.PassedBy!)
+                            .Distinct()
+                            .OrderBy(p => p)
+                            .ToListAsync();
+                            
+            return View(customer);
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> Edit(int id, Customer customer, bool IsNewPassedBy = false)
+        {
+            if (id != customer.Id)
+            {
+                return NotFound();
+            }
+
+            if (ModelState.IsValid)
+            {
+                if (IsNewPassedBy && !string.IsNullOrWhiteSpace(customer.PassedBy))
+                {
+                    var exists = await _customerRepository.GetQueryable()
+                        .AnyAsync(c => c.Id != id && c.PassedBy != null && c.PassedBy.ToLower() == customer.PassedBy.ToLower());
+                    
+                    if (exists)
+                    {
+                        ModelState.AddModelError("PassedBy", "This Passed By already exists in the system. Please select it from the dropdown instead of creating a new one.");
+                        
+                        ViewBag.PassedByOptions = await _customerRepository.GetQueryable()
+                            .Where(c => !string.IsNullOrEmpty(c.PassedBy))
+                            .Select(c => c.PassedBy!)
+                            .Distinct()
+                            .OrderBy(p => p)
+                            .ToListAsync();
+                            
+                        return View(customer);
+                    }
+                }
+
+                _customerRepository.Update(customer);
+                await _customerRepository.SaveAsync();
+                TempData["SuccessMessage"] = "Customer updated successfully.";
+                return RedirectToAction(nameof(Details), new { id = customer.Id });
+            }
+
+            ViewBag.PassedByOptions = await _customerRepository.GetQueryable()
+                            .Where(c => !string.IsNullOrEmpty(c.PassedBy))
+                            .Select(c => c.PassedBy!)
+                            .Distinct()
+                            .OrderBy(p => p)
+                            .ToListAsync();
             return View(customer);
         }
 
@@ -240,12 +370,14 @@ namespace CRMProject.Controllers
         }
 
         [HttpGet]
+        [Authorize(Roles = "Admin")]
         public IActionResult ImportExcel()
         {
             return View();
         }
 
         [HttpPost]
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> ImportExcel(IFormFile file)
         {
             if (file != null && file.Length > 0)

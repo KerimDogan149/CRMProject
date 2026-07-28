@@ -11,7 +11,10 @@
         <small class="text-info">There are <strong>@totalCount</strong> customers in the system.</small>
     </div>
     <div>
-        <a asp-action="ImportExcel" class="btn btn-success me-2 shadow-sm"><i class="bi bi-file-earmark-excel"></i> Import from Excel</a>
+        @if (User.IsInRole("Admin"))
+        {
+            <a asp-action="ImportExcel" class="btn btn-success me-2 shadow-sm"><i class="bi bi-file-earmark-excel"></i> Import from Excel</a>
+        }
         <a asp-action="Create" class="btn btn-primary shadow-sm"><i class="bi bi-person-plus"></i> New Customer</a>
     </div>
 </div>
@@ -36,16 +39,15 @@
                 <input type="number" name="idFilter" class="form-control px-2" value="@ViewBag.IdFilter" min="1" />
             </div>
 
-            <!-- Eyalet (State) Filtresi -->
             <div class="col-md-2">
                 <label class="form-label text-info fw-bold small mb-1">State</label>
-                <select id="stateFilter" name="stateFilter" class="form-select">
-                    <option value="">All</option>
+                <select id="stateFilter" name="stateFilter" multiple data-placeholder="All" style="visibility: hidden; height: 38px; width: 100%;">
                     @if (ViewBag.States != null)
                     {
+                        var selectedStates = ((string)ViewBag.StateFilter ?? "").Split(',').Select(s => s.Trim()).ToList();
                         foreach (var state in ViewBag.States)
                         {
-                            if (ViewBag.StateFilter == state)
+                            if (selectedStates.Contains((string)state))
                             {
                                 <option value="@state" selected>@state</option>
                             }
@@ -114,18 +116,63 @@
                 </select>
             </div>
 
+            <!-- Level Filtresi -->
+            <div class="col-md-2">
+                <label class="form-label text-info fw-bold small mb-1">Level</label>
+                <select name="levelFilter" class="form-select">
+                    <option value="">All</option>
+                    @{
+                        var selectedLevel = (string)ViewBag.LevelFilter ?? "";
+                        var allLevels = new List<string> { "Normal", "NNFF", "Sold", "Trash" };
+                        foreach (var lvl in allLevels)
+                        {
+                            if (string.Equals(selectedLevel, lvl, StringComparison.OrdinalIgnoreCase) || (lvl == "Sold" && selectedLevel == "SOLD"))
+                            {
+                                <option value="@lvl" selected>@lvl</option>
+                            }
+                            else
+                            {
+                                <option value="@lvl">@lvl</option>
+                            }
+                        }
+                    }
+                </select>
+            </div>
+
+            <!-- Passed By Filtresi -->
+            <div class="col-md-2">
+                <label class="form-label text-info fw-bold small mb-1">Passed By</label>
+                <select id="passedByFilter" name="passedByFilter" class="form-select" data-placeholder="All" style="visibility: hidden; height: 38px; width: 100%;">
+                    <option value="">All</option>
+                    @if (ViewBag.PassedByOptions != null)
+                    {
+                        foreach (var passedBy in ViewBag.PassedByOptions)
+                        {
+                            if (ViewBag.PassedByFilter == passedBy)
+                            {
+                                <option value="@passedBy" selected>@passedBy</option>
+                            }
+                            else
+                            {
+                                <option value="@passedBy">@passedBy</option>
+                            }
+                        }
+                    }
+                </select>
+            </div>
+
             <!-- Sıralama (Sort By) -->
-            <div class="col-md-3">
+            <div class="col-md-2">
                 <label class="form-label text-info fw-bold small mb-1">Sort By</label>
                 <select name="sortBy" class="form-select">
-                    @if (ViewBag.SortBy == "Default") { <option value="Default" selected>Newest Created (Default)</option> } else { <option value="Default">Newest Created (Default)</option> }
-                    @if (ViewBag.SortBy == "LeastViewed") { <option value="LeastViewed" selected>Needs Attention (Least Viewed First)</option> } else { <option value="LeastViewed">Needs Attention (Least Viewed First)</option> }
+                    @if (ViewBag.SortBy == "Default") { <option value="Default" selected>Newest Created</option> } else { <option value="Default">Newest Created</option> }
+                    @if (ViewBag.SortBy == "LeastViewed") { <option value="LeastViewed" selected>Needs Attention</option> } else { <option value="LeastViewed">Needs Attention</option> }
                 </select>
             </div>
 
             <!-- Butonlar -->
             <div class="col-md-auto ms-auto text-end d-flex align-items-end gap-2">
-                @if(ViewBag.IdFilter != null || !string.IsNullOrEmpty((string)ViewBag.StateFilter) || !string.IsNullOrEmpty((string)ViewBag.ZipGroupFilter) || !string.IsNullOrEmpty((string)ViewBag.ZipCodeFilter) || !string.IsNullOrEmpty((string)ViewBag.TrVisitStart) || !string.IsNullOrEmpty((string)ViewBag.TrVisitEnd) || !string.IsNullOrEmpty((string)ViewBag.PhoneFilter) || ViewBag.SnoozeFilter != "All" || ViewBag.SortBy != "Default") {
+                @if(ViewBag.IdFilter != null || !string.IsNullOrEmpty((string)ViewBag.StateFilter) || !string.IsNullOrEmpty((string)ViewBag.LevelFilter) || !string.IsNullOrEmpty((string)ViewBag.PassedByFilter) || !string.IsNullOrEmpty((string)ViewBag.ZipGroupFilter) || !string.IsNullOrEmpty((string)ViewBag.ZipCodeFilter) || !string.IsNullOrEmpty((string)ViewBag.TrVisitStart) || !string.IsNullOrEmpty((string)ViewBag.TrVisitEnd) || !string.IsNullOrEmpty((string)ViewBag.PhoneFilter) || ViewBag.SnoozeFilter != "All" || ViewBag.SortBy != "Default") {
                     <a asp-action="Index" class="btn btn-outline-danger fw-bold px-4" title="Clear Filter"><i class="bi bi-x-circle"></i> Clear All Filters</a>
                 }
                 <button type="submit" class="btn btn-info text-dark fw-bold px-4"><i class="bi bi-funnel-fill"></i> Apply Filter</button>
@@ -215,12 +262,14 @@
                     <td>
                         @if(item.Level == "NNFF") {
                             <span class="badge bg-danger text-white badge-fixed">NNFF</span>
-                        } else if(item.Level == "SOLD") {
-                            <span class="badge bg-success text-white badge-fixed">SOLD</span>
+                        } else if(item.Level == "SOLD" || item.Level == "Sold") {
+                            <span class="badge text-white badge-fixed" style="background-color: #10b981; box-shadow: 0 0 8px rgba(16,185,129,0.4);">Sold</span>
                         } else if(item.Level == "HOT") {
                             <span class="badge bg-warning text-dark badge-fixed">HOT</span>
                         } else if(item.Level == "COLD") {
                             <span class="badge text-white badge-fixed" style="background-color: #0ea5e9;">COLD</span>
+                        } else if(item.Level == "Trash") {
+                            <span class="badge text-white badge-fixed" style="background-color: #f97316; box-shadow: 0 0 8px rgba(249,115,22,0.4);">Trash</span>
                         } else {
                             <span class="badge text-dark badge-fixed" style="background: linear-gradient(135deg, #22d3ee 0%, #10b981 100%);">@(string.IsNullOrEmpty(item.Level) ? "Normal" : item.Level)</span>
                         }
@@ -260,25 +309,30 @@
 </div>
 
 @section Scripts {
-    <!-- Tom Select (Modern Dropdown Kütüphanesi) -->
-    <link href="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/css/tom-select.bootstrap5.min.css" rel="stylesheet">
-    <script src="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/js/tom-select.complete.min.js"></script>
     <!-- IMask Kütüphanesi -->
     <script src="https://unpkg.com/imask"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function () {
             // Tom Select'i başlat
             new TomSelect('#stateFilter', {
+                plugins: ['remove_button'],
+                create: false,
+                maxOptions: 1000,
+                sortField: { field: "text", direction: "asc" }
+            });
+            
+            new TomSelect('#passedByFilter', {
                 create: false,
                 maxOptions: 1000,
                 sortField: { field: "text", direction: "asc" }
             });
 
-            new TomSelect('#zipGroupFilter', {
-                create: false,
-                maxOptions: 1000,
-                sortField: { field: "text", direction: "asc" }
-            });
+
+            
+
+            
+
+
 
             // AJAX Snooze Toggle
             document.querySelectorAll('.btn-snooze-toggle').forEach(btn => {
@@ -347,24 +401,66 @@
                     overflow: hidden;
                     text-overflow: ellipsis;
                 }
-                .ts-control, .ts-wrapper.single.input-active .ts-control {
-                    background-color: #0b343d !important;
-                    border: 1px solid #17a2b8 !important;
-                    color: white !important;
-                    border-radius: 6px;
+                /* Premium Tom Select Dark Theme */
+                .ts-wrapper {
+                    border: none !important;
                 }
-                .ts-dropdown, .ts-control, .ts-dropdown-content {
-                    background-color: #164e58 !important;
-                    color: white !important;
-                    border: 1px solid #17a2b8 !important;
-                    border-radius: 6px;
+                .ts-control {
+                    background: rgba(11, 52, 61, 0.7) !important;
+                    border: 1px solid rgba(13, 202, 240, 0.4) !important;
+                    border-radius: 8px !important;
+                    color: #fff !important;
+                    box-shadow: inset 0 1px 2px rgba(0,0,0,0.2) !important;
+                    transition: all 0.3s ease !important;
+                    min-height: 38px;
+                }
+                .ts-wrapper.focus .ts-control {
+                    border-color: #0dcaf0 !important;
+                    box-shadow: 0 0 0 0.25rem rgba(13, 202, 240, 0.25) !important;
+                }
+                .ts-dropdown {
+                    background: #0b343d !important;
+                    border: 1px solid rgba(13, 202, 240, 0.4) !important;
+                    border-radius: 8px !important;
+                    box-shadow: 0 8px 24px rgba(0,0,0,0.6) !important;
+                    color: #fff !important;
+                }
+                .ts-dropdown .option {
+                    padding: 8px 12px !important;
+                    color: rgba(255, 255, 255, 0.8) !important;
+                    transition: all 0.2s ease;
                 }
                 .ts-dropdown .option:hover, .ts-dropdown .active {
-                    background-color: #17a2b8 !important;
-                    color: #000 !important;
+                    background-color: rgba(13, 202, 240, 0.15) !important;
+                    color: #0dcaf0 !important;
+                }
+                /* Selected Items (Pills) */
+                .ts-control .item {
+                    background: linear-gradient(135deg, #0dcaf0 0%, #087990 100%) !important;
+                    color: white !important;
+                    border: none !important;
+                    border-radius: 20px !important;
+                    padding: 2px 10px !important;
+                    font-size: 0.85rem;
+                    box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+                    display: inline-flex;
+                    align-items: center;
+                }
+                .ts-control .item .remove {
+                    color: rgba(255,255,255,0.7) !important;
+                    margin-left: 5px;
+                    border-left: 1px solid rgba(255,255,255,0.2) !important;
+                }
+                .ts-control .item .remove:hover {
+                    background: transparent !important;
+                    color: white !important;
                 }
                 .ts-control input {
                     color: white !important;
+                }
+                .ts-wrapper.has-items .ts-control input::placeholder {
+                    color: transparent !important;
+                    opacity: 0 !important;
                 }
             `;
             document.head.appendChild(style);
