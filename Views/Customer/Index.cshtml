@@ -293,13 +293,13 @@
                         }
                     </td>
                     <td><span class="badge text-white badge-fixed" style="background-color: #8b5cf6;">@(string.IsNullOrEmpty(item.Type) ? "-" : item.Type)</span></td>
-                    <td>@item.City</td>
-                    <td>@item.State</td>
-                    <td>@item.ZipCode</td>
+                    <td>@(string.IsNullOrWhiteSpace(item.City) ? "-" : item.City)</td>
+                    <td>@(string.IsNullOrWhiteSpace(item.State) ? "-" : item.State)</td>
+                    <td>@(string.IsNullOrWhiteSpace(item.ZipCode) ? "-" : item.ZipCode)</td>
                     <td>@(item.TrVisit.HasValue ? item.TrVisit.Value.ToString("dd MMM yyyy", new System.Globalization.CultureInfo("en-US")) : "-")</td>
                     <td class="small">@(item.LastViewedAt.HasValue ? item.LastViewedAt.Value.ToString("dd MMM yyyy HH:mm", new System.Globalization.CultureInfo("en-US")) : "-")</td>
-                    <td class="text-start text-nowrap">@item.CellPhone</td>
-                    <td class="text-start text-nowrap">@item.HomePhone</td>
+                    <td class="text-start text-nowrap">@(string.IsNullOrWhiteSpace(item.CellPhone) ? "-" : item.CellPhone)</td>
+                    <td class="text-start text-nowrap">@(string.IsNullOrWhiteSpace(item.HomePhone) ? "-" : item.HomePhone)</td>
                     <td class="text-center text-nowrap">
                         <button type="button" class="btn btn-sm btn-snooze-toggle @(item.IsSnoozed ? "btn-warning text-dark" : "btn-secondary text-white") shadow-sm px-2 rounded-0 me-1" 
                                 data-id="@item.Id" 

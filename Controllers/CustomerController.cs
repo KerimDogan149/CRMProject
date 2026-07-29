@@ -136,6 +136,7 @@ namespace CRMProject.Controllers
             return allCustomers;
         }
 
+        [ResponseCache(Location = ResponseCacheLocation.None, NoStore = true)]
         public async Task<IActionResult> Index(int page = 1, [FromQuery] List<string> stateFilter = null, string levelFilter = "", string zipGroupFilter = "", string zipCodeFilter = "", DateTime? trVisitStart = null, DateTime? trVisitEnd = null, int? idFilter = null, string phoneFilter = "", string snoozeFilter = "All", string passedByFilter = "", string sortBy = "Default", string duplicateFilter = "All")
         {
             int pageSize = 25;
@@ -509,7 +510,69 @@ namespace CRMProject.Controllers
                 {
                     using var workbook = new XLWorkbook(stream);
                     var worksheet = workbook.Worksheet(1);
+                    
+                    var headerRow = worksheet.Row(1);
+                    string[] expectedHeaders = { "Company", "First Name", "Last Name", "Type", "Address", "City", "State", "Zip Code", "Home Phone", "Cell Phone", "Phone 2", "Phone 3", "Phone 4", "Directory", "PassedBy", "Purchase", "TR Visit Date" };
+                    
+                    var errors = new List<string>();
+
+                    for (int i = 0; i < expectedHeaders.Length; i++)
+                    {
+                        var headerStr = headerRow.Cell(i + 1).GetString()?.Trim();
+                        if (!string.Equals(headerStr, expectedHeaders[i], StringComparison.OrdinalIgnoreCase))
+                        {
+                            errors.Add($"&bull; {i + 1}. Sütun <b>'{expectedHeaders[i]}'</b> olmalı (Bulunan: '{headerStr}')");
+                        }
+                    }
+
                     var rows = worksheet.RangeUsed().RowsUsed().Skip(1); // Skip header
+
+                    var phoneRegex = new System.Text.RegularExpressions.Regex(@"^\(\d{3}\) \d{3}-\d{4}$");
+                    int[] phoneColumns = { 9, 10, 11, 12, 13 };
+                    string[] phoneColumnNames = { "Home Phone", "Cell Phone", "Phone 2", "Phone 3", "Phone 4" };
+
+                    // Tarih formatı, zorunlu alanlar ve Telefon kontrolleri
+                    foreach (var row in rows)
+                    {
+                        var firstNameCell = row.Cell(2);
+                        if (firstNameCell.IsEmpty() || string.IsNullOrWhiteSpace(firstNameCell.GetString()))
+                        {
+                            errors.Add($"&bull; {row.RowNumber()}. Satırdaki 'First Name' (2. Sütun) boş bırakılamaz.");
+                        }
+
+                        var lastNameCell = row.Cell(3);
+                        if (lastNameCell.IsEmpty() || string.IsNullOrWhiteSpace(lastNameCell.GetString()))
+                        {
+                            errors.Add($"&bull; {row.RowNumber()}. Satırdaki 'Last Name' (3. Sütun) boş bırakılamaz.");
+                        }
+
+                        // Telefon numarası kontrolleri
+                        for (int c = 0; c < phoneColumns.Length; c++)
+                        {
+                            var phoneCell = row.Cell(phoneColumns[c]);
+                            if (!phoneCell.IsEmpty())
+                            {
+                                var phoneStr = phoneCell.Value.ToString()?.Trim();
+                                if (!string.IsNullOrWhiteSpace(phoneStr) && !phoneRegex.IsMatch(phoneStr))
+                                {
+                                    errors.Add($"&bull; {row.RowNumber()}. Satırdaki '{phoneColumnNames[c]}' ({phoneColumns[c]}. Sütun) numarası '(XXX) XXX-XXXX' formatında olmalıdır (Bulunan: '{phoneStr}')");
+                                }
+                            }
+                        }
+
+                        var trVisitCell = row.Cell(17);
+                        if (!trVisitCell.IsEmpty() && trVisitCell.DataType != XLDataType.DateTime)
+                        {
+                            var foundValue = trVisitCell.Value.ToString();
+                            errors.Add($"&bull; {row.RowNumber()}. Satırdaki 'TR Visit Date' (17. Sütun) hücresi TARİH (Date) formatında değil (Bulunan: '{foundValue}')");
+                        }
+                    }
+                    
+                    if (errors.Any())
+                    {
+                        ViewBag.ErrorMessage = "Excel dosyasında aşağıdaki hatalar tespit edildi:<br/><div class='text-start mt-3 text-danger p-3 border border-danger rounded' style='max-height: 40vh; overflow-y: scroll; display: block; background: rgba(255,255,255,0.9); font-size: 0.9em;'>" + string.Join("<hr class='my-1'/>", errors) + "</div>";
+                        return View();
+                    }
 
                     foreach (var row in rows)
                     {
