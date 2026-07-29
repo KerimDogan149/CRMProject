@@ -6,12 +6,13 @@
 <div class="container mt-4 mb-5">
     <div class="d-flex justify-content-between align-items-center mb-4">
         <h2 class="text-white">Add Reminder</h2>
-        <a asp-controller="Customer" asp-action="Details" asp-route-id="@Model.CustomerId" class="btn btn-info text-dark shadow-sm fw-bold px-4">Cancel</a>
+        @if(!string.IsNullOrEmpty((string)ViewBag.ReturnUrl)) { <a href="@ViewBag.ReturnUrl" class="btn btn-info text-dark shadow-sm fw-bold px-4">Cancel</a> } else { <a asp-controller="Customer" asp-action="Details" asp-route-id="@Model.CustomerId" class="btn btn-info text-dark shadow-sm fw-bold px-4">Cancel</a> }
     </div>
 
     <div class="card shadow-sm" style="background-color: #164e58;">
         <div class="card-body">
             <form asp-action="Create" method="post">
+                        <input type="hidden" name="returnUrl" value="@ViewBag.ReturnUrl" />
                 <input type="hidden" asp-for="CustomerId" />
 
                 <div class="row">
@@ -59,3 +60,4 @@
         </div>
     </div>
 </div>
+

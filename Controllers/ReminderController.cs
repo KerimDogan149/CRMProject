@@ -104,7 +104,7 @@ namespace CRMProject.Controllers
 
             return Json(notifications);
         }
-        public async Task<IActionResult> Create(int customerId)
+        public async Task<IActionResult> Create(int customerId, string returnUrl = null)
         {
             var customer = await _customerRepository.GetFirstOrDefaultAsync(c => c.Id == customerId);
             if (customer == null) return NotFound();
@@ -118,11 +118,12 @@ namespace CRMProject.Controllers
                 CallTime = DateTime.Now.TimeOfDay
             };
             
+            ViewBag.ReturnUrl = returnUrl;
             return View(model);
         }
 
         [HttpPost]
-        public async Task<IActionResult> Create(Reminder model)
+        public async Task<IActionResult> Create(Reminder model, string returnUrl = null)
         {
             var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
             model.AppUserId = userId!;
@@ -137,12 +138,14 @@ namespace CRMProject.Controllers
             {
                 await _reminderRepository.AddAsync(model);
                 await _reminderRepository.SaveAsync();
+                if (!string.IsNullOrEmpty(returnUrl)) return Redirect(returnUrl);
                 return RedirectToAction("Details", "Customer", new { id = model.CustomerId });
             }
 
             var customer = await _customerRepository.GetFirstOrDefaultAsync(c => c.Id == model.CustomerId);
             ViewBag.CustomerName = customer != null ? $"{customer.FirstName} {customer.LastName} - {customer.Company}" : "";
             
+            ViewBag.ReturnUrl = returnUrl;
             return View(model);
         }
 
@@ -189,7 +192,7 @@ namespace CRMProject.Controllers
         }
 
         [HttpPost]
-        public async Task<IActionResult> Delete(int id)
+        public async Task<IActionResult> Delete(int id, string returnUrl = null)
         {
             var reminder = await _reminderRepository.GetFirstOrDefaultAsync(r => r.Id == id);
             if (reminder == null) return NotFound();
@@ -203,7 +206,9 @@ namespace CRMProject.Controllers
                 await _reminderRepository.SaveAsync();
             }
 
+            if (!string.IsNullOrEmpty(returnUrl)) return Redirect(returnUrl);
             return RedirectToAction("Details", "Customer", new { id = customerId });
         }
     }
 }
+

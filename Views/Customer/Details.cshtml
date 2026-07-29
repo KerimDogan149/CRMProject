@@ -4,6 +4,7 @@
     ViewData["Title"] = "Customer Profile";
     var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
     bool isAdmin = User.IsInRole("Admin");
+    var currentUrl = Context.Request.Path + Context.Request.QueryString;
 }
 
 <style>
@@ -155,8 +156,15 @@
         <div>
             <h2 class="text-white mb-2">@(string.IsNullOrEmpty(Model.FirstName) && string.IsNullOrEmpty(Model.LastName) ? "NONE" : $"{Model.FirstName} {Model.LastName}") <span class="text-info fs-4 ms-2">@(string.IsNullOrEmpty(Model.Company) ? "" : Model.Company)</span></h2>
             <div>
-                <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-sm btn-warning fw-bold shadow-sm"><i class="bi bi-pencil-square"></i> Edit</a>
-                <a asp-action="Index" class="btn btn-sm btn-info text-dark ms-2 shadow-sm fw-bold"><i class="bi bi-arrow-left me-2"></i>Back to List</a>
+                <a asp-action="Edit" asp-route-id="@Model.Id" asp-route-returnUrl="@currentUrl" class="btn btn-sm btn-warning fw-bold shadow-sm"><i class="bi bi-pencil-square"></i> Edit</a>
+                <a asp-action="Index" 
+                   asp-route-stateFilter="@ViewBag.StateFilter" asp-route-levelFilter="@ViewBag.LevelFilter" 
+                   asp-route-zipGroupFilter="@ViewBag.ZipGroupFilter" asp-route-zipCodeFilter="@ViewBag.ZipCodeFilter" 
+                   asp-route-trVisitStart="@ViewBag.TrVisitStart" asp-route-trVisitEnd="@ViewBag.TrVisitEnd" 
+                   asp-route-idFilter="@ViewBag.IdFilter" asp-route-phoneFilter="@ViewBag.PhoneFilter" 
+                   asp-route-snoozeFilter="@ViewBag.SnoozeFilter" asp-route-passedByFilter="@ViewBag.PassedByFilter" 
+                   asp-route-sortBy="@ViewBag.SortBy" asp-route-duplicateFilter="@ViewBag.DuplicateFilter"
+                   class="btn btn-sm btn-info text-dark ms-2 shadow-sm fw-bold"><i class="bi bi-arrow-left me-2"></i>Back to List</a>
             </div>
         </div>
         
@@ -164,7 +172,14 @@
         <div class="d-flex align-items-center rounded-0 p-1 shadow-sm" style="background-color: #0b343d; border: 1px solid rgba(34,211,238,0.3);">
             @if (ViewBag.PrevId != null)
             {
-                <a asp-action="Details" asp-route-id="@ViewBag.PrevId" class="btn btn-sm btn-info rounded-0 text-dark d-flex justify-content-center align-items-center" style="width: 32px; height: 32px;" title="Previous Customer"><i class="bi bi-chevron-left fw-bold"></i></a>
+                <a asp-action="Details" asp-route-id="@ViewBag.PrevId" 
+                   asp-route-stateFilter="@ViewBag.StateFilter" asp-route-levelFilter="@ViewBag.LevelFilter" 
+                   asp-route-zipGroupFilter="@ViewBag.ZipGroupFilter" asp-route-zipCodeFilter="@ViewBag.ZipCodeFilter" 
+                   asp-route-trVisitStart="@ViewBag.TrVisitStart" asp-route-trVisitEnd="@ViewBag.TrVisitEnd" 
+                   asp-route-idFilter="@ViewBag.IdFilter" asp-route-phoneFilter="@ViewBag.PhoneFilter" 
+                   asp-route-snoozeFilter="@ViewBag.SnoozeFilter" asp-route-passedByFilter="@ViewBag.PassedByFilter" 
+                   asp-route-sortBy="@ViewBag.SortBy" asp-route-duplicateFilter="@ViewBag.DuplicateFilter"
+                   class="btn btn-sm btn-info rounded-0 text-dark d-flex justify-content-center align-items-center" style="width: 32px; height: 32px;" title="Previous Customer"><i class="bi bi-chevron-left fw-bold"></i></a>
             }
             else
             {
@@ -180,7 +195,14 @@
 
             @if (ViewBag.NextId != null)
             {
-                <a asp-action="Details" asp-route-id="@ViewBag.NextId" class="btn btn-sm btn-info rounded-0 text-dark d-flex justify-content-center align-items-center" style="width: 32px; height: 32px;" title="Next Customer"><i class="bi bi-chevron-right fw-bold"></i></a>
+                <a asp-action="Details" asp-route-id="@ViewBag.NextId" 
+                   asp-route-stateFilter="@ViewBag.StateFilter" asp-route-levelFilter="@ViewBag.LevelFilter" 
+                   asp-route-zipGroupFilter="@ViewBag.ZipGroupFilter" asp-route-zipCodeFilter="@ViewBag.ZipCodeFilter" 
+                   asp-route-trVisitStart="@ViewBag.TrVisitStart" asp-route-trVisitEnd="@ViewBag.TrVisitEnd" 
+                   asp-route-idFilter="@ViewBag.IdFilter" asp-route-phoneFilter="@ViewBag.PhoneFilter" 
+                   asp-route-snoozeFilter="@ViewBag.SnoozeFilter" asp-route-passedByFilter="@ViewBag.PassedByFilter" 
+                   asp-route-sortBy="@ViewBag.SortBy" asp-route-duplicateFilter="@ViewBag.DuplicateFilter"
+                   class="btn btn-sm btn-info rounded-0 text-dark d-flex justify-content-center align-items-center" style="width: 32px; height: 32px;" title="Next Customer"><i class="bi bi-chevron-right fw-bold"></i></a>
             }
             else
             {
@@ -188,6 +210,32 @@
             }
         </div>
     </div>
+
+    @if (ViewBag.Duplicates != null && ((List<CRMProject.Models.Customer>)ViewBag.Duplicates).Any())
+    {
+        <div class="alert shadow border-danger mb-4" style="background-color: #450a0a; color: #fecaca; border-radius: 8px;">
+            <div class="d-flex align-items-center mb-2">
+                <i class="bi bi-exclamation-triangle-fill fs-4 me-2 text-danger"></i>
+                <h5 class="mb-0 text-white fw-bold">Duplicate Phone Numbers Detected</h5>
+            </div>
+            <p class="mb-3 text-white-50">This customer shares phone numbers with the following customers in the database:</p>
+            <div class="d-flex flex-wrap gap-2">
+                @foreach (var dup in (List<CRMProject.Models.Customer>)ViewBag.Duplicates)
+                {
+                    <a asp-action="Details" asp-route-id="@dup.Id" 
+                       asp-route-stateFilter="@ViewBag.StateFilter" asp-route-levelFilter="@ViewBag.LevelFilter" 
+                       asp-route-zipGroupFilter="@ViewBag.ZipGroupFilter" asp-route-zipCodeFilter="@ViewBag.ZipCodeFilter" 
+                       asp-route-trVisitStart="@ViewBag.TrVisitStart" asp-route-trVisitEnd="@ViewBag.TrVisitEnd" 
+                       asp-route-idFilter="@ViewBag.IdFilter" asp-route-phoneFilter="@ViewBag.PhoneFilter" 
+                       asp-route-snoozeFilter="@ViewBag.SnoozeFilter" asp-route-passedByFilter="@ViewBag.PassedByFilter" 
+                       asp-route-sortBy="@ViewBag.SortBy" asp-route-duplicateFilter="@ViewBag.DuplicateFilter"
+                       class="btn btn-sm btn-outline-danger rounded-pill fw-bold" style="font-size: 0.8rem;">
+                        <i class="bi bi-person-fill me-1"></i>@(string.IsNullOrEmpty(dup.FirstName) && string.IsNullOrEmpty(dup.LastName) ? "ID: " + dup.Id : dup.FirstName + " " + dup.LastName)
+                    </a>
+                }
+            </div>
+        </div>
+    }
 
     <div class="row">
         <!-- SOL SÜTUN -->
@@ -372,6 +420,7 @@
             <!-- Not Ekleme Alanı -->
             <div class="note-input-area mb-4">
                 <form asp-action="AddNote" method="post">
+                    <input type="hidden" name="returnUrl" value="@currentUrl" />
                     <input type="hidden" name="customerId" value="@Model.Id" />
                     
                     <!-- Hızlı Not Butonları -->
@@ -401,10 +450,10 @@
             <div class="d-flex justify-content-between align-items-center mb-3">
                 <h5 class="text-white mb-0"><i class="bi bi-clock-history me-2"></i> Timeline & Activity</h5>
                 <div>
-                    <a asp-controller="Termin" asp-action="Create" asp-route-customerId="@Model.Id" class="btn btn-sm btn-outline-warning btn-timeline-add rounded-0 px-3 me-2">
+                    <a asp-controller="Termin" asp-action="Create" asp-route-customerId="@Model.Id" asp-route-returnUrl="@currentUrl" class="btn btn-sm btn-outline-warning btn-timeline-add rounded-0 px-3 me-2">
                         <i class="bi bi-plus-lg"></i> Termin
                     </a>
-                    <a asp-controller="Reminder" asp-action="Create" asp-route-customerId="@Model.Id" class="btn btn-sm btn-outline-info btn-timeline-add rounded-0 px-3">
+                    <a asp-controller="Reminder" asp-action="Create" asp-route-customerId="@Model.Id" asp-route-returnUrl="@currentUrl" class="btn btn-sm btn-outline-info btn-timeline-add rounded-0 px-3">
                         <i class="bi bi-plus-lg"></i> Reminder
                     </a>
                 </div>
@@ -460,6 +509,7 @@
                                     @if (isAdmin || note.AppUserId == currentUserId)
                                     {
                                         <form asp-action="DeleteNote" method="post" class="d-inline" onsubmit="return confirm('Are you sure you want to delete this note?');">
+                                        <input type="hidden" name="returnUrl" value="@currentUrl" />
                                             <input type="hidden" name="noteId" value="@note.Id" />
                                             <input type="hidden" name="customerId" value="@Model.Id" />
                                             <button type="submit" class="btn btn-sm btn-danger text-white shadow-sm rounded-0 px-2 py-1" title="Delete">
@@ -480,6 +530,7 @@
                                 @if (note.AppUserId == currentUserId)
                                 {
                                     <form id="edit-form-@note.Id" asp-action="EditNote" method="post" class="d-none mt-2">
+                                        <input type="hidden" name="returnUrl" value="@currentUrl" />
                                         <input type="hidden" name="noteId" value="@note.Id" />
                                         <input type="hidden" name="customerId" value="@Model.Id" />
                                         <textarea name="updatedText" class="form-control mb-2" rows="3" style="background-color: white; color: black;" required>@note.NoteText</textarea>
@@ -520,6 +571,7 @@
                                                 <i class="bi bi-pencil"></i>
                                             </a>
                                             <form asp-controller="Reminder" asp-action="Delete" method="post" class="d-inline" onsubmit="return confirm('Are you sure you want to delete this reminder?');">
+                                            <input type="hidden" name="returnUrl" value="@currentUrl" />
                                                 <input type="hidden" name="id" value="@reminder.Id" />
                                                 <button type="submit" class="btn btn-sm btn-danger text-white shadow-sm rounded-0 px-2 py-1" title="Delete">
                                                     <i class="bi bi-trash"></i>
@@ -578,6 +630,7 @@
                                             <i class="bi bi-pencil"></i>
                                         </a>
                                         <form asp-controller="Termin" asp-action="Delete" method="post" class="d-inline" onsubmit="return confirm('Are you sure you want to delete this termin?');">
+                                        <input type="hidden" name="returnUrl" value="@currentUrl" />
                                             <input type="hidden" name="id" value="@termin.Id" />
                                             <button type="submit" class="btn btn-sm btn-danger text-white shadow-sm rounded-0 px-2 py-1" title="Delete">
                                                 <i class="bi bi-trash"></i>
@@ -834,3 +887,6 @@
         });
     </script>
 }
+
+
+

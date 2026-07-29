@@ -38,7 +38,103 @@ namespace CRMProject.Controllers
             "FLORIDA-FL 2 33351-34997"
         };
 
-        public async Task<IActionResult> Index(int page = 1, [FromQuery] List<string> stateFilter = null, string levelFilter = "", string zipGroupFilter = "", string zipCodeFilter = "", DateTime? trVisitStart = null, DateTime? trVisitEnd = null, int? idFilter = null, string phoneFilter = "", string snoozeFilter = "All", string passedByFilter = "", string sortBy = "Default")
+                private async Task<List<Customer>> ApplyCustomerFilters(
+            List<string> selectedStatesList, 
+            string levelFilter, 
+            string zipGroupFilter, 
+            string zipCodeFilter, 
+            DateTime? trVisitStart, 
+            DateTime? trVisitEnd, 
+            int? idFilter, 
+            string phoneFilter, 
+            string snoozeFilter, 
+            string passedByFilter, 
+            string sortBy,
+            string duplicateFilter)
+        {
+            var query = _customerRepository.GetQueryable();
+            
+            if (idFilter.HasValue)
+                query = query.Where(c => c.Id == idFilter.Value);
+            
+            if (selectedStatesList != null && selectedStatesList.Any())
+                query = query.Where(c => selectedStatesList.Contains(c.State));
+                
+            if (!string.IsNullOrEmpty(levelFilter))
+            {
+                if (string.Equals(levelFilter, "Normal", StringComparison.OrdinalIgnoreCase))
+                    query = query.Where(c => string.IsNullOrEmpty(c.Level) || c.Level.ToLower() == "normal");
+                else
+                    query = query.Where(c => !string.IsNullOrEmpty(c.Level) && c.Level.ToLower() == levelFilter.ToLower());
+            }
+
+            if (!string.IsNullOrEmpty(passedByFilter))
+                query = query.Where(c => c.PassedBy == passedByFilter);
+                
+            if (!string.IsNullOrEmpty(zipCodeFilter))
+                query = query.Where(c => c.ZipCode != null && c.ZipCode.Contains(zipCodeFilter));
+                
+            if (!string.IsNullOrEmpty(phoneFilter))
+            {
+                query = query.Where(c => 
+                    (c.CellPhone != null && c.CellPhone.Contains(phoneFilter)) || 
+                    (c.HomePhone != null && c.HomePhone.Contains(phoneFilter)) ||
+                    (c.Phone2 != null && c.Phone2.Contains(phoneFilter)) ||
+                    (c.Phone3 != null && c.Phone3.Contains(phoneFilter)) ||
+                    (c.Phone4 != null && c.Phone4.Contains(phoneFilter)));
+            }
+
+            if (snoozeFilter == "Snoozed")
+                query = query.Where(c => c.IsSnoozed);
+            else if (snoozeFilter == "Not Snoozed")
+                query = query.Where(c => !c.IsSnoozed);
+                
+            if (trVisitStart.HasValue)
+                query = query.Where(c => c.TrVisit >= trVisitStart.Value);
+                
+            if (trVisitEnd.HasValue)
+                query = query.Where(c => c.TrVisit <= trVisitEnd.Value);
+
+            List<Customer> allCustomers;
+            if (sortBy == "LeastViewed")
+                allCustomers = await query.OrderBy(c => c.LastViewedAt != null).ThenBy(c => c.LastViewedAt).ToListAsync();
+            else
+                allCustomers = await query.OrderByDescending(c => c.Id).ToListAsync();
+
+            if (!string.IsNullOrEmpty(zipGroupFilter))
+            {
+                var parts = zipGroupFilter.Split(' ').LastOrDefault()?.Split('-');
+                if (parts != null && parts.Length == 2)
+                {
+                    string minZip = parts[0];
+                    string maxZip = parts[1];
+                    allCustomers = allCustomers.Where(c => !string.IsNullOrEmpty(c.ZipCode) && string.Compare(c.ZipCode, minZip) >= 0 && string.Compare(c.ZipCode, maxZip) <= 0).ToList();
+                }
+            }
+            
+            if (duplicateFilter == "OnlyDuplicates")
+            {
+                var allPhones = allCustomers
+                    .SelectMany(c => new[] { c.HomePhone, c.CellPhone, c.Phone2, c.Phone3, c.Phone4 })
+                    .Where(p => !string.IsNullOrWhiteSpace(p))
+                    .GroupBy(p => p)
+                    .Where(g => g.Count() > 1)
+                    .Select(g => g.Key)
+                    .ToHashSet();
+
+                allCustomers = allCustomers.Where(c => 
+                    (c.HomePhone != null && allPhones.Contains(c.HomePhone)) ||
+                    (c.CellPhone != null && allPhones.Contains(c.CellPhone)) ||
+                    (c.Phone2 != null && allPhones.Contains(c.Phone2)) ||
+                    (c.Phone3 != null && allPhones.Contains(c.Phone3)) ||
+                    (c.Phone4 != null && allPhones.Contains(c.Phone4))
+                ).ToList();
+            }
+
+            return allCustomers;
+        }
+
+        public async Task<IActionResult> Index(int page = 1, [FromQuery] List<string> stateFilter = null, string levelFilter = "", string zipGroupFilter = "", string zipCodeFilter = "", DateTime? trVisitStart = null, DateTime? trVisitEnd = null, int? idFilter = null, string phoneFilter = "", string snoozeFilter = "All", string passedByFilter = "", string sortBy = "Default", string duplicateFilter = "All")
         {
             int pageSize = 25;
             
@@ -76,6 +172,7 @@ namespace CRMProject.Controllers
             ViewBag.PhoneFilter = phoneFilter;
             ViewBag.SnoozeFilter = snoozeFilter;
             ViewBag.SortBy = sortBy;
+            ViewBag.DuplicateFilter = duplicateFilter;
 
             if (trVisitStart.HasValue && trVisitEnd.HasValue && trVisitStart.Value > trVisitEnd.Value)
             {
@@ -86,90 +183,7 @@ namespace CRMProject.Controllers
                 ViewBag.TrVisitEnd = null;
             }
 
-            var query = _customerRepository.GetQueryable();
-            
-            if (idFilter.HasValue)
-            {
-                query = query.Where(c => c.Id == idFilter.Value);
-            }
-            
-            if (selectedStatesList.Any())
-            {
-                query = query.Where(c => selectedStatesList.Contains(c.State));
-            }
-            
-            if (!string.IsNullOrEmpty(levelFilter))
-            {
-                if (string.Equals(levelFilter, "Normal", StringComparison.OrdinalIgnoreCase))
-                {
-                    query = query.Where(c => string.IsNullOrEmpty(c.Level) || c.Level.ToLower() == "normal");
-                }
-                else
-                {
-                    query = query.Where(c => !string.IsNullOrEmpty(c.Level) && c.Level.ToLower() == levelFilter.ToLower());
-                }
-            }
-
-            if (!string.IsNullOrEmpty(passedByFilter))
-            {
-                query = query.Where(c => c.PassedBy == passedByFilter);
-            }
-            
-            if (!string.IsNullOrEmpty(zipCodeFilter))
-            {
-                query = query.Where(c => c.ZipCode != null && c.ZipCode.Contains(zipCodeFilter));
-            }
-            
-            if (!string.IsNullOrEmpty(phoneFilter))
-            {
-                query = query.Where(c => 
-                    (c.CellPhone != null && c.CellPhone.Contains(phoneFilter)) || 
-                    (c.HomePhone != null && c.HomePhone.Contains(phoneFilter)) ||
-                    (c.Phone2 != null && c.Phone2.Contains(phoneFilter)) ||
-                    (c.Phone3 != null && c.Phone3.Contains(phoneFilter)) ||
-                    (c.Phone4 != null && c.Phone4.Contains(phoneFilter)));
-            }
-
-            if (snoozeFilter == "Snoozed")
-            {
-                query = query.Where(c => c.IsSnoozed);
-            }
-            else if (snoozeFilter == "Not Snoozed")
-            {
-                query = query.Where(c => !c.IsSnoozed);
-            }
-            
-            if (trVisitStart.HasValue)
-            {
-                query = query.Where(c => c.TrVisit >= trVisitStart.Value);
-            }
-            
-            if (trVisitEnd.HasValue)
-            {
-                query = query.Where(c => c.TrVisit <= trVisitEnd.Value);
-            }
-
-            List<Customer> allCustomers;
-            if (sortBy == "LeastViewed")
-            {
-                allCustomers = await query.OrderBy(c => c.LastViewedAt != null).ThenBy(c => c.LastViewedAt).ToListAsync();
-            }
-            else
-            {
-                allCustomers = await query.OrderByDescending(c => c.Id).ToListAsync();
-            }
-
-            if (!string.IsNullOrEmpty(zipGroupFilter))
-            {
-                var parts = zipGroupFilter.Split(' ').LastOrDefault()?.Split('-');
-                if (parts != null && parts.Length == 2)
-                {
-                    string minZip = parts[0];
-                    string maxZip = parts[1];
-                    // Hafızada filtreleme yapıyoruz (SQLite'ın ZipCode string kıyaslamasında sorun yaşamaması için)
-                    allCustomers = allCustomers.Where(c => !string.IsNullOrEmpty(c.ZipCode) && string.Compare(c.ZipCode, minZip) >= 0 && string.Compare(c.ZipCode, maxZip) <= 0).ToList();
-                }
-            }
+            var allCustomers = await ApplyCustomerFilters(selectedStatesList, levelFilter, zipGroupFilter, zipCodeFilter, trVisitStart, trVisitEnd, idFilter, phoneFilter, snoozeFilter, passedByFilter, sortBy, duplicateFilter);
 
             int totalCount = allCustomers.Count;
             var pagedCustomers = allCustomers.Skip((page - 1) * pageSize).Take(pageSize).ToList();
@@ -181,14 +195,28 @@ namespace CRMProject.Controllers
             return View(pagedCustomers);
         }
 
-        public async Task<IActionResult> Details(int id)
+        public async Task<IActionResult> Details(int id, [FromQuery] List<string> stateFilter = null, string levelFilter = "", string zipGroupFilter = "", string zipCodeFilter = "", DateTime? trVisitStart = null, DateTime? trVisitEnd = null, int? idFilter = null, string phoneFilter = "", string snoozeFilter = "All", string passedByFilter = "", string sortBy = "Default", string duplicateFilter = "All")
         {
             var customer = await _customerRepository.GetFirstOrDefaultAsync(c => c.Id == id, "Notes.AppUser,Reminders.AppUser,Termins.AppUser,Termins.SalesmanTruck");
             if (customer == null) return NotFound();
 
-            var query = _customerRepository.GetQueryable();
-            var prevId = await query.Where(c => c.Id < id).OrderByDescending(c => c.Id).Select(c => (int?)c.Id).FirstOrDefaultAsync();
-            var nextId = await query.Where(c => c.Id > id).OrderBy(c => c.Id).Select(c => (int?)c.Id).FirstOrDefaultAsync();
+            var selectedStatesList = new List<string>();
+            if (stateFilter != null && stateFilter.Any())
+            {
+                selectedStatesList = stateFilter.SelectMany(s => s.Split(',')).Select(s => s.Trim()).Where(s => !string.IsNullOrEmpty(s)).ToList();
+            }
+
+            var allCustomers = await ApplyCustomerFilters(selectedStatesList, levelFilter, zipGroupFilter, zipCodeFilter, trVisitStart, trVisitEnd, idFilter, phoneFilter, snoozeFilter, passedByFilter, sortBy, duplicateFilter);
+            
+            var currentIndex = allCustomers.FindIndex(c => c.Id == id);
+            int? prevId = null;
+            int? nextId = null;
+            
+            if (currentIndex >= 0)
+            {
+                if (currentIndex > 0) prevId = allCustomers[currentIndex - 1].Id;
+                if (currentIndex < allCustomers.Count - 1) nextId = allCustomers[currentIndex + 1].Id;
+            }
             
             // Update LastViewedAt
             customer.LastViewedAt = DateTime.Now;
@@ -196,6 +224,40 @@ namespace CRMProject.Controllers
             
             ViewBag.PrevId = prevId;
             ViewBag.NextId = nextId;
+            
+            // Pass filters to View so next/prev buttons can carry them
+            ViewBag.StateFilter = string.Join(",", selectedStatesList);
+            ViewBag.LevelFilter = levelFilter;
+            ViewBag.ZipGroupFilter = zipGroupFilter;
+            ViewBag.ZipCodeFilter = zipCodeFilter;
+            ViewBag.TrVisitStart = trVisitStart?.ToString("yyyy-MM-dd");
+            ViewBag.TrVisitEnd = trVisitEnd?.ToString("yyyy-MM-dd");
+            ViewBag.IdFilter = idFilter;
+            ViewBag.PhoneFilter = phoneFilter;
+            ViewBag.SnoozeFilter = snoozeFilter;
+            ViewBag.PassedByFilter = passedByFilter;
+            ViewBag.SortBy = sortBy;
+            ViewBag.DuplicateFilter = duplicateFilter;
+
+            var duplicates = new List<Customer>();
+            var customerPhones = new[] { customer.HomePhone, customer.CellPhone, customer.Phone2, customer.Phone3, customer.Phone4 }
+                .Where(p => !string.IsNullOrWhiteSpace(p))
+                .ToList();
+
+            if (customerPhones.Any())
+            {
+                duplicates = await _customerRepository.GetQueryable()
+                    .Where(c => c.Id != customer.Id && (
+                        (c.HomePhone != null && customerPhones.Contains(c.HomePhone)) ||
+                        (c.CellPhone != null && customerPhones.Contains(c.CellPhone)) ||
+                        (c.Phone2 != null && customerPhones.Contains(c.Phone2)) ||
+                        (c.Phone3 != null && customerPhones.Contains(c.Phone3)) ||
+                        (c.Phone4 != null && customerPhones.Contains(c.Phone4))
+                    ))
+                    .ToListAsync();
+            }
+
+            ViewBag.Duplicates = duplicates;
 
             return View(customer);
         }
@@ -317,7 +379,7 @@ namespace CRMProject.Controllers
         }
 
         [HttpPost]
-        public async Task<IActionResult> AddNote(int customerId, string noteText)
+        public async Task<IActionResult> AddNote(int customerId, string noteText, string returnUrl = null)
         {
             if (!string.IsNullOrWhiteSpace(noteText))
             {
@@ -331,11 +393,12 @@ namespace CRMProject.Controllers
                 await _noteRepository.AddAsync(note);
                 await _noteRepository.SaveAsync();
             }
+            if (!string.IsNullOrEmpty(returnUrl)) return Redirect(returnUrl);
             return RedirectToAction(nameof(Details), new { id = customerId });
         }
 
         [HttpPost]
-        public async Task<IActionResult> EditNote(int noteId, int customerId, string updatedText)
+        public async Task<IActionResult> EditNote(int noteId, int customerId, string updatedText, string returnUrl = null)
         {
             var note = await _noteRepository.GetFirstOrDefaultAsync(n => n.Id == noteId);
             if (note != null && !string.IsNullOrWhiteSpace(updatedText))
@@ -349,11 +412,12 @@ namespace CRMProject.Controllers
                     await _noteRepository.SaveAsync();
                 }
             }
+            if (!string.IsNullOrEmpty(returnUrl)) return Redirect(returnUrl);
             return RedirectToAction(nameof(Details), new { id = customerId });
         }
 
         [HttpPost]
-        public async Task<IActionResult> DeleteNote(int noteId, int customerId)
+        public async Task<IActionResult> DeleteNote(int noteId, int customerId, string returnUrl = null)
         {
             var note = await _noteRepository.GetFirstOrDefaultAsync(n => n.Id == noteId);
             if (note != null)
@@ -366,6 +430,7 @@ namespace CRMProject.Controllers
                     await _noteRepository.SaveAsync();
                 }
             }
+            if (!string.IsNullOrEmpty(returnUrl)) return Redirect(returnUrl);
             return RedirectToAction(nameof(Details), new { id = customerId });
         }
 
@@ -529,3 +594,5 @@ namespace CRMProject.Controllers
         }
     }
 }
+
+

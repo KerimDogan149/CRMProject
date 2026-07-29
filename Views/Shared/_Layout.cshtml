@@ -222,17 +222,17 @@
             box-shadow: 0 5px 15px rgba(255, 255, 255, 0.1);
         }
 
-        /* Form elemanları için koyu tema override */
-        .form-control, .form-select {
+        /* Form elemanları ve TomSelect için koyu tema override */
+        .form-control, .form-select, .ts-control {
             background-color: #0b343d;
-            border: 1px solid rgba(255,255,255,0.1);
+            border: 1px solid rgba(255,255,255,0.1) !important;
             color: #e2e8f0;
         }
-        .form-control:focus, .form-select:focus {
+        .form-control:focus, .form-select:focus, .ts-wrapper.focus .ts-control {
             background-color: #164e58;
-            border-color: #22d3ee;
+            border-color: #22d3ee !important;
             color: #fff;
-            box-shadow: 0 0 0 0.25rem rgba(34, 211, 238, 0.25);
+            box-shadow: 0 0 0 0.25rem rgba(34, 211, 238, 0.25) !important;
         }
 
         /* Dark mode için takvim ve saat ikonu düzeltmesi */

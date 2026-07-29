@@ -98,7 +98,7 @@ namespace CRMProject.Controllers
         }
 
         [HttpGet]
-        public async Task<IActionResult> Create(int customerId)
+        public async Task<IActionResult> Create(int customerId, string returnUrl = null)
         {
             var customer = await _customerRepository.GetFirstOrDefaultAsync(c => c.Id == customerId);
             if (customer == null) return NotFound();
@@ -123,11 +123,12 @@ namespace CRMProject.Controllers
                 UseAccountLocation = true
             };
             
+            ViewBag.ReturnUrl = returnUrl;
             return View(model);
         }
 
         [HttpPost]
-        public async Task<IActionResult> Create(Termin model, [FromForm] string? customerAddress, [FromForm] string? customerCity, [FromForm] string? customerState, [FromForm] string? customerZip)
+        public async Task<IActionResult> Create(Termin model, [FromForm] string? customerAddress, [FromForm] string? customerCity, [FromForm] string? customerState, [FromForm] string? customerZip, string returnUrl = null)
         {
             var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
             model.AppUserId = userId!;
@@ -155,6 +156,7 @@ namespace CRMProject.Controllers
 
                 await _terminRepository.AddAsync(model);
                 await _terminRepository.SaveAsync();
+                if (!string.IsNullOrEmpty(returnUrl)) return Redirect(returnUrl);
                 return RedirectToAction("Details", "Customer", new { id = model.CustomerId });
             }
 
@@ -166,6 +168,7 @@ namespace CRMProject.Controllers
             var trucks = await _truckRepository.GetAllAsync();
             ViewBag.Trucks = trucks.OrderBy(t => t.FirstName).ToList();
             
+            ViewBag.ReturnUrl = returnUrl;
             return View(model);
         }
 
@@ -234,7 +237,7 @@ namespace CRMProject.Controllers
         }
 
         [HttpPost]
-        public async Task<IActionResult> Delete(int id)
+        public async Task<IActionResult> Delete(int id, string returnUrl = null)
         {
             var termin = await _terminRepository.GetFirstOrDefaultAsync(t => t.Id == id);
             if (termin == null) return NotFound();
@@ -248,7 +251,9 @@ namespace CRMProject.Controllers
                 await _terminRepository.SaveAsync();
             }
 
+            if (!string.IsNullOrEmpty(returnUrl)) return Redirect(returnUrl);
             return RedirectToAction("Details", "Customer", new { id = customerId });
         }
     }
 }
+

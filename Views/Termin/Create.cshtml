@@ -23,9 +23,10 @@
         </div>
         <div class="card-body p-4 p-md-5">
             <form asp-action="Create" method="post">
+                <input type="hidden" name="returnUrl" value="@ViewBag.ReturnUrl" />
                 <input type="hidden" asp-for="CustomerId" />
 
-                <!-- Meeting Point SeÃ§imi -->
+                <!-- Meeting Point Seçimi -->
                 <div class="mb-4 p-3 rounded-3" style="background-color: rgba(0,0,0,0.15);">
                     <h5 class="text-info fw-bold mb-3">Meeting Point</h5>
                     
@@ -44,7 +45,7 @@
                         </div>
                     </div>
 
-                    <!-- MÃ¼ÅŸteri Adresi GÃ¶sterimi (DÃ¼zenlenebilir) -->
+                    <!-- Müþteri Adresi Gösterimi (Düzenlenebilir) -->
                     <div id="accountLocationDiv" class="mb-3">
                         <p class="text-white-50 small mb-1">Current Address (If you edit, the customer's permanent address will also be updated):</p>
                         <div class="row g-2">
@@ -67,7 +68,7 @@
                         </div>
                     </div>
 
-                    <!-- Ã–zel Adres GiriÅŸi -->
+                    <!-- Özel Adres Giriþi -->
                     <div id="otherLocationDiv" class="mb-3" style="display:none;">
                         <p class="text-white-50 small mb-1">Enter New Address Details (Valid only for this termin):</p>
                         <div class="row g-2">
@@ -133,9 +134,18 @@
                 </div>
 
                 <div class="d-flex justify-content-between align-items-center mt-5 pt-3 border-top border-info border-opacity-50 border-opacity-50">
-                    <a asp-controller="Customer" asp-action="Details" asp-route-id="@Model.CustomerId" class="btn btn-info text-dark shadow-sm fw-bold px-4">
-                        <i class="bi bi-arrow-left me-2"></i>Go Back
-                    </a>
+                    @if (!string.IsNullOrEmpty((string)ViewBag.ReturnUrl))
+                    {
+                        <a href="@ViewBag.ReturnUrl" class="btn btn-info text-dark shadow-sm fw-bold px-4">
+                            <i class="bi bi-arrow-left me-2"></i>Go Back
+                        </a>
+                    }
+                    else
+                    {
+                        <a asp-controller="Customer" asp-action="Details" asp-route-id="@Model.CustomerId" class="btn btn-info text-dark shadow-sm fw-bold px-4">
+                            <i class="bi bi-arrow-left me-2"></i>Go Back
+                        </a>
+                    }
                     <button type="submit" class="btn btn-info rounded-0 px-5 fw-bold shadow text-white btn-save-pop">
                         <i class="bi bi-save me-2"></i>Save Termin
                     </button>
@@ -169,13 +179,13 @@
                 const city = document.getElementById('customerCityInput').value || "";
                 const state = document.getElementById('customerStateInput').value || "";
                 const zip = document.getElementById('customerZipInput').value || "";
-                query = `${addr} ${city} ${state} ${zip}`.trim();
+                query = ${addr}   .trim();
             } else {
                 const addr = document.getElementById('customAddressInput').value || "";
                 const city = document.getElementById('customCityInput').value || "";
                 const state = document.getElementById('customStateInput').value || "";
                 const zip = document.getElementById('customZipInput').value || "";
-                query = `${addr} ${city} ${state} ${zip}`.trim();
+                query = ${addr}   .trim();
             }
 
             setMapUrl(query);
@@ -185,7 +195,7 @@
             clearTimeout(mapTimeout);
             mapTimeout = setTimeout(function() {
                 updateMapImmediately();
-            }, 800); // KullanÄ±cÄ± yazmayÄ± bitirdikten 800ms sonra haritayÄ± gÃ¼ncelle
+            }, 800); // Kullanýcý yazmayý bitirdikten 800ms sonra haritayý güncelle
         }
 
         function setMapUrl(address) {
@@ -198,7 +208,7 @@
             }
         }
 
-        // Sayfa yÃ¼klendiÄŸinde ilk durumu ayarla
+        // Sayfa yüklendiðinde ilk durumu ayarla
         document.addEventListener("DOMContentLoaded", function() {
             toggleLocationFields();
             validateTime();
@@ -213,25 +223,25 @@
             const selectedDate = new Date(dateInput.value);
             const today = new Date();
             
-            // SeÃ§ilen tarih bugÃ¼nse
+            // Seçilen tarih bugünse
             if (selectedDate.setHours(0,0,0,0) === today.setHours(0,0,0,0)) {
                 const now = new Date();
                 const currentHours = now.getHours().toString().padStart(2, '0');
                 const currentMinutes = now.getMinutes().toString().padStart(2, '0');
-                const currentTime = `${currentHours}:${currentMinutes}`;
+                const currentTime = ${currentHours}:;
                 
-                // min attribute'unu ÅŸu anki saat yap
+                // min attribute'unu þu anki saat yap
                 timeInput.min = currentTime;
                 
                 if (timeInput.value < currentTime) {
-                    timeInput.value = currentTime; // EÄŸer eski bir saat seÃ§iliyse ÅŸu anki saate eÅŸitle
+                    timeInput.value = currentTime; // Eðer eski bir saat seçiliyse þu anki saate eþitle
                     timeInput.setCustomValidity("You cannot select a past time for today.");
                     timeInput.reportValidity();
                 } else {
                     timeInput.setCustomValidity("");
                 }
             } else {
-                timeInput.min = ""; // Gelecek bir tarihse kÄ±sÄ±tlama yok
+                timeInput.min = ""; // Gelecek bir tarihse kýsýtlama yok
                 timeInput.setCustomValidity("");
             }
         }
