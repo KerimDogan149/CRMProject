@@ -18,11 +18,13 @@ namespace CRMProject.Controllers
     {
         private readonly IRepository<Customer> _customerRepository;
         private readonly IRepository<CustomerNote> _noteRepository;
+        private readonly IRepository<Reminder> _reminderRepository;
 
-        public CustomerController(IRepository<Customer> customerRepository, IRepository<CustomerNote> noteRepository)
+        public CustomerController(IRepository<Customer> customerRepository, IRepository<CustomerNote> noteRepository, IRepository<Reminder> reminderRepository)
         {
             _customerRepository = customerRepository;
             _noteRepository = noteRepository;
+            _reminderRepository = reminderRepository;
         }
 
         public static readonly List<string> ZipGroups = new List<string>
@@ -195,10 +197,17 @@ namespace CRMProject.Controllers
             return View(pagedCustomers);
         }
 
-        public async Task<IActionResult> Details(int id, [FromQuery] List<string> stateFilter = null, string levelFilter = "", string zipGroupFilter = "", string zipCodeFilter = "", DateTime? trVisitStart = null, DateTime? trVisitEnd = null, int? idFilter = null, string phoneFilter = "", string snoozeFilter = "All", string passedByFilter = "", string sortBy = "Default", string duplicateFilter = "All")
+        public async Task<IActionResult> Details(int id, string source = "", int? activeReminderId = null, DateTime? remStartDate = null, DateTime? remEndDate = null, bool remMyRemindersOnly = false, bool remShowCompleted = false, [FromQuery] List<string> stateFilter = null, string levelFilter = "", string zipGroupFilter = "", string zipCodeFilter = "", DateTime? trVisitStart = null, DateTime? trVisitEnd = null, int? idFilter = null, string phoneFilter = "", string snoozeFilter = "All", string passedByFilter = "", string sortBy = "Default", string duplicateFilter = "All")
         {
             var customer = await _customerRepository.GetFirstOrDefaultAsync(c => c.Id == id, "Notes.AppUser,Reminders.AppUser,Termins.AppUser,Termins.SalesmanTruck");
             if (customer == null) return NotFound();
+
+            int? prevId = null;
+            int? nextId = null;
+            int? prevReminderId = null;
+            int? nextReminderId = null;
+            int computedPage = 1;
+            int pageSize = 25;
 
             var selectedStatesList = new List<string>();
             if (stateFilter != null && stateFilter.Any())
@@ -206,16 +215,50 @@ namespace CRMProject.Controllers
                 selectedStatesList = stateFilter.SelectMany(s => s.Split(',')).Select(s => s.Trim()).Where(s => !string.IsNullOrEmpty(s)).ToList();
             }
 
-            var allCustomers = await ApplyCustomerFilters(selectedStatesList, levelFilter, zipGroupFilter, zipCodeFilter, trVisitStart, trVisitEnd, idFilter, phoneFilter, snoozeFilter, passedByFilter, sortBy, duplicateFilter);
-            
-            var currentIndex = allCustomers.FindIndex(c => c.Id == id);
-            int? prevId = null;
-            int? nextId = null;
-            
-            if (currentIndex >= 0)
+            if (source == "reminders" && activeReminderId.HasValue)
             {
-                if (currentIndex > 0) prevId = allCustomers[currentIndex - 1].Id;
-                if (currentIndex < allCustomers.Count - 1) nextId = allCustomers[currentIndex + 1].Id;
+                var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+                var query = _reminderRepository.GetQueryable().AsQueryable();
+
+                if (!remShowCompleted) query = query.Where(r => r.Status != "Completed");
+                if (remMyRemindersOnly) query = query.Where(r => r.AppUserId == userId);
+                if (remStartDate.HasValue) query = query.Where(r => r.CallDate >= remStartDate.Value.Date);
+                if (remEndDate.HasValue) query = query.Where(r => r.CallDate <= remEndDate.Value.Date);
+
+                var remindersList = await query.ToListAsync();
+                var reminders = remindersList.OrderBy(r => r.CallDate).ThenBy(r => r.CallTime).ToList();
+
+                // Tüm hatırlatıcıları CustomerId'ye göre gruplayıp ilklerini (benzersiz müşterileri) alıyoruz.
+                // GroupBy, source listesindeki ilk karşılaşma sırasını (kronolojik sırayı) korur.
+                var distinctReminders = reminders.GroupBy(r => r.CustomerId).Select(g => g.First()).ToList();
+
+                var currentIndex = distinctReminders.FindIndex(r => r.CustomerId == id);
+                if (currentIndex >= 0)
+                {
+                    if (currentIndex > 0)
+                    {
+                        prevId = distinctReminders[currentIndex - 1].CustomerId;
+                        prevReminderId = distinctReminders[currentIndex - 1].Id;
+                    }
+                    if (currentIndex < distinctReminders.Count - 1)
+                    {
+                        nextId = distinctReminders[currentIndex + 1].CustomerId;
+                        nextReminderId = distinctReminders[currentIndex + 1].Id;
+                    }
+                    computedPage = (currentIndex / pageSize) + 1;
+                }
+            }
+            else
+            {
+                var allCustomers = await ApplyCustomerFilters(selectedStatesList, levelFilter, zipGroupFilter, zipCodeFilter, trVisitStart, trVisitEnd, idFilter, phoneFilter, snoozeFilter, passedByFilter, sortBy, duplicateFilter);
+                
+                var currentIndex = allCustomers.FindIndex(c => c.Id == id);
+                if (currentIndex >= 0)
+                {
+                    if (currentIndex > 0) prevId = allCustomers[currentIndex - 1].Id;
+                    if (currentIndex < allCustomers.Count - 1) nextId = allCustomers[currentIndex + 1].Id;
+                    computedPage = (currentIndex / pageSize) + 1;
+                }
             }
             
             // Update LastViewedAt
@@ -224,6 +267,16 @@ namespace CRMProject.Controllers
             
             ViewBag.PrevId = prevId;
             ViewBag.NextId = nextId;
+
+            // Source & Reminder Filters
+            ViewBag.Source = source;
+            ViewBag.ActiveReminderId = activeReminderId;
+            ViewBag.PrevReminderId = prevReminderId;
+            ViewBag.NextReminderId = nextReminderId;
+            ViewBag.RemStartDate = remStartDate?.ToString("yyyy-MM-dd");
+            ViewBag.RemEndDate = remEndDate?.ToString("yyyy-MM-dd");
+            ViewBag.RemMyRemindersOnly = remMyRemindersOnly;
+            ViewBag.RemShowCompleted = remShowCompleted;
             
             // Pass filters to View so next/prev buttons can carry them
             ViewBag.StateFilter = string.Join(",", selectedStatesList);
@@ -239,9 +292,6 @@ namespace CRMProject.Controllers
             ViewBag.SortBy = sortBy;
             ViewBag.DuplicateFilter = duplicateFilter;
 
-            // Calculate which page this customer belongs to on the Index view
-            int pageSize = 25;
-            int computedPage = currentIndex >= 0 ? (currentIndex / pageSize) + 1 : 1;
             ViewBag.CurrentPage = computedPage;
 
             var duplicates = new List<Customer>();

@@ -157,14 +157,24 @@
             <h2 class="text-white mb-2">@(string.IsNullOrEmpty(Model.FirstName) && string.IsNullOrEmpty(Model.LastName) ? "NONE" : $"{Model.FirstName} {Model.LastName}") <span class="text-info fs-4 ms-2">@(string.IsNullOrEmpty(Model.Company) ? "" : Model.Company)</span></h2>
             <div>
                 <a asp-action="Edit" asp-route-id="@Model.Id" asp-route-returnUrl="@currentUrl" class="btn btn-sm btn-warning fw-bold shadow-sm"><i class="bi bi-pencil-square"></i> Edit</a>
-                <a asp-action="Index" asp-route-page="@ViewBag.CurrentPage"
-                   asp-route-stateFilter="@ViewBag.StateFilter" asp-route-levelFilter="@ViewBag.LevelFilter" 
-                   asp-route-zipGroupFilter="@ViewBag.ZipGroupFilter" asp-route-zipCodeFilter="@ViewBag.ZipCodeFilter" 
-                   asp-route-trVisitStart="@ViewBag.TrVisitStart" asp-route-trVisitEnd="@ViewBag.TrVisitEnd" 
-                   asp-route-idFilter="@ViewBag.IdFilter" asp-route-phoneFilter="@ViewBag.PhoneFilter" 
-                   asp-route-snoozeFilter="@ViewBag.SnoozeFilter" asp-route-passedByFilter="@ViewBag.PassedByFilter" 
-                   asp-route-sortBy="@ViewBag.SortBy" asp-route-duplicateFilter="@ViewBag.DuplicateFilter"
-                   class="btn btn-sm btn-info text-dark ms-2 shadow-sm fw-bold"><i class="bi bi-arrow-left me-2"></i>Back to List</a>
+                @if (ViewBag.Source == "reminders")
+                {
+                    <a asp-controller="Reminder" asp-action="Index" asp-route-page="@ViewBag.CurrentPage"
+                       asp-route-startDate="@ViewBag.RemStartDate" asp-route-endDate="@ViewBag.RemEndDate" 
+                       asp-route-myRemindersOnly="@ViewBag.RemMyRemindersOnly" asp-route-showCompleted="@ViewBag.RemShowCompleted"
+                       class="btn btn-sm btn-info text-dark ms-2 shadow-sm fw-bold"><i class="bi bi-arrow-left me-2"></i>Back to Reminders</a>
+                }
+                else
+                {
+                    <a asp-action="Index" asp-route-page="@ViewBag.CurrentPage"
+                       asp-route-stateFilter="@ViewBag.StateFilter" asp-route-levelFilter="@ViewBag.LevelFilter" 
+                       asp-route-zipGroupFilter="@ViewBag.ZipGroupFilter" asp-route-zipCodeFilter="@ViewBag.ZipCodeFilter" 
+                       asp-route-trVisitStart="@ViewBag.TrVisitStart" asp-route-trVisitEnd="@ViewBag.TrVisitEnd" 
+                       asp-route-idFilter="@ViewBag.IdFilter" asp-route-phoneFilter="@ViewBag.PhoneFilter" 
+                       asp-route-snoozeFilter="@ViewBag.SnoozeFilter" asp-route-passedByFilter="@ViewBag.PassedByFilter" 
+                       asp-route-sortBy="@ViewBag.SortBy" asp-route-duplicateFilter="@ViewBag.DuplicateFilter"
+                       class="btn btn-sm btn-info text-dark ms-2 shadow-sm fw-bold"><i class="bi bi-arrow-left me-2"></i>Back to List</a>
+                }
             </div>
         </div>
         
@@ -173,6 +183,9 @@
             @if (ViewBag.PrevId != null)
             {
                 <a asp-action="Details" asp-route-id="@ViewBag.PrevId" 
+                   asp-route-source="@ViewBag.Source" asp-route-activeReminderId="@ViewBag.PrevReminderId"
+                   asp-route-remStartDate="@ViewBag.RemStartDate" asp-route-remEndDate="@ViewBag.RemEndDate" 
+                   asp-route-remMyRemindersOnly="@ViewBag.RemMyRemindersOnly" asp-route-remShowCompleted="@ViewBag.RemShowCompleted"
                    asp-route-stateFilter="@ViewBag.StateFilter" asp-route-levelFilter="@ViewBag.LevelFilter" 
                    asp-route-zipGroupFilter="@ViewBag.ZipGroupFilter" asp-route-zipCodeFilter="@ViewBag.ZipCodeFilter" 
                    asp-route-trVisitStart="@ViewBag.TrVisitStart" asp-route-trVisitEnd="@ViewBag.TrVisitEnd" 
@@ -196,6 +209,9 @@
             @if (ViewBag.NextId != null)
             {
                 <a asp-action="Details" asp-route-id="@ViewBag.NextId" 
+                   asp-route-source="@ViewBag.Source" asp-route-activeReminderId="@ViewBag.NextReminderId"
+                   asp-route-remStartDate="@ViewBag.RemStartDate" asp-route-remEndDate="@ViewBag.RemEndDate" 
+                   asp-route-remMyRemindersOnly="@ViewBag.RemMyRemindersOnly" asp-route-remShowCompleted="@ViewBag.RemShowCompleted"
                    asp-route-stateFilter="@ViewBag.StateFilter" asp-route-levelFilter="@ViewBag.LevelFilter" 
                    asp-route-zipGroupFilter="@ViewBag.ZipGroupFilter" asp-route-zipCodeFilter="@ViewBag.ZipCodeFilter" 
                    asp-route-trVisitStart="@ViewBag.TrVisitStart" asp-route-trVisitEnd="@ViewBag.TrVisitEnd" 

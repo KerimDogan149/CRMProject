@@ -445,6 +445,7 @@
                             bellCount.classList.remove('d-none');
                             bellCount.innerText = count;
                             
+                            const todayDateStr = new Date().toISOString().split('T')[0];
                             let html = '';
                             data.forEach(n => {
                                 let badgeClass = 'bg-warning text-dark';
@@ -455,7 +456,7 @@
                                 }
                                 
                                 html += `
-                                    <a href="/Customer/Details/${n.customerId}" class="notification-item">
+                                    <a href="/Customer/Details/${n.customerId}?source=reminders&activeReminderId=${n.id}&remStartDate=${todayDateStr}&remEndDate=${todayDateStr}&remMyRemindersOnly=True" class="notification-item">
                                         <div class="d-flex justify-content-between align-items-center mb-1">
                                             <strong class="text-info">${n.customerName}</strong>
                                             <span class="badge ${badgeClass}">${n.time}</span>
