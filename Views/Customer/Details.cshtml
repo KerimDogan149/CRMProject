@@ -567,7 +567,7 @@
                                         }
                                         else
                                         {
-                                            <a asp-controller="Reminder" asp-action="Edit" asp-route-id="@reminder.Id" class="btn btn-sm btn-info text-white shadow-sm rounded-0 px-2 py-1 me-1" title="Edit">
+                                            <a asp-controller="Reminder" asp-action="Edit" asp-route-id="@reminder.Id" asp-route-returnUrl="@currentUrl" class="btn btn-sm btn-info text-white shadow-sm rounded-0 px-2 py-1 me-1" title="Edit">
                                                 <i class="bi bi-pencil"></i>
                                             </a>
                                             <form asp-controller="Reminder" asp-action="Delete" method="post" class="d-inline" onsubmit="return confirm('Are you sure you want to delete this reminder?');">
@@ -626,7 +626,7 @@
                                 <div>
                                     @if (termin.AppUserId == currentUserId)
                                     {
-                                        <a asp-controller="Termin" asp-action="Edit" asp-route-id="@termin.Id" class="btn btn-sm btn-info text-white shadow-sm rounded-0 px-2 py-1 me-1" title="Edit">
+                                        <a asp-controller="Termin" asp-action="Edit" asp-route-id="@termin.Id" asp-route-returnUrl="@currentUrl" class="btn btn-sm btn-info text-white shadow-sm rounded-0 px-2 py-1 me-1" title="Edit">
                                             <i class="bi bi-pencil"></i>
                                         </a>
                                         <form asp-controller="Termin" asp-action="Delete" method="post" class="d-inline" onsubmit="return confirm('Are you sure you want to delete this termin?');">
