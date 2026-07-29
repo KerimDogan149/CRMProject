@@ -239,6 +239,11 @@ namespace CRMProject.Controllers
             ViewBag.SortBy = sortBy;
             ViewBag.DuplicateFilter = duplicateFilter;
 
+            // Calculate which page this customer belongs to on the Index view
+            int pageSize = 25;
+            int computedPage = currentIndex >= 0 ? (currentIndex / pageSize) + 1 : 1;
+            ViewBag.CurrentPage = computedPage;
+
             var duplicates = new List<Customer>();
             var customerPhones = new[] { customer.HomePhone, customer.CellPhone, customer.Phone2, customer.Phone3, customer.Phone4 }
                 .Where(p => !string.IsNullOrWhiteSpace(p))

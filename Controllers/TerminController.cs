@@ -173,14 +173,17 @@ namespace CRMProject.Controllers
         }
 
         [HttpGet]
-        public async Task<IActionResult> Edit(int id)
+        public async Task<IActionResult> Edit(int id, string returnUrl = null)
         {
             var termin = await _terminRepository.GetFirstOrDefaultAsync(t => t.Id == id, "Customer");
             if (termin == null) return NotFound();
 
             var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
             if (termin.AppUserId != userId) 
+            {
+                if (!string.IsNullOrEmpty(returnUrl)) return Redirect(returnUrl);
                 return RedirectToAction("Details", "Customer", new { id = termin.CustomerId });
+            }
 
             var trucks = await _truckRepository.GetAllAsync();
             ViewBag.Trucks = trucks.OrderBy(t => t.FirstName).ToList();
@@ -192,19 +195,24 @@ namespace CRMProject.Controllers
             ViewBag.CustCity = customer.City;
             ViewBag.CustState = customer.State;
             ViewBag.CustZip = customer.ZipCode;
-            
+
+            ViewBag.ReturnUrl = returnUrl;
+
             return View(termin);
         }
 
         [HttpPost]
-        public async Task<IActionResult> Edit(Termin model, [FromForm] string? customerAddress, [FromForm] string? customerCity, [FromForm] string? customerState, [FromForm] string? customerZip)
+        public async Task<IActionResult> Edit(Termin model, [FromForm] string? customerAddress, [FromForm] string? customerCity, [FromForm] string? customerState, [FromForm] string? customerZip, string returnUrl = null)
         {
             var termin = await _terminRepository.GetFirstOrDefaultAsync(t => t.Id == model.Id);
             if (termin == null) return NotFound();
 
             var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
             if (termin.AppUserId != userId) 
+            {
+                if (!string.IsNullOrEmpty(returnUrl)) return Redirect(returnUrl);
                 return RedirectToAction("Details", "Customer", new { id = termin.CustomerId });
+            }
 
             if (model.UseAccountLocation)
             {
@@ -215,24 +223,25 @@ namespace CRMProject.Controllers
                     cust.City = customerCity;
                     cust.State = customerState;
                     cust.ZipCode = customerZip;
-                    await _customerRepository.SaveAsync();
+                    _customerRepository.Update(cust);
                 }
             }
 
+            termin.TerminDate = model.TerminDate;
+            termin.TerminTime = model.TerminTime;
+            termin.Note = model.Note;
             termin.UseAccountLocation = model.UseAccountLocation;
             termin.OtherAddress = model.OtherAddress;
             termin.OtherCity = model.OtherCity;
             termin.OtherState = model.OtherState;
             termin.OtherZipCode = model.OtherZipCode;
-            termin.TerminDate = model.TerminDate;
-            termin.TerminTime = model.TerminTime;
-            termin.Note = model.Note;
-            termin.TerminResult = model.TerminResult;
             termin.SalesmanTruckId = model.SalesmanTruckId;
+            termin.TerminResult = model.TerminResult;
             termin.UpdatedAt = DateTime.Now;
 
             await _terminRepository.SaveAsync();
 
+            if (!string.IsNullOrEmpty(returnUrl)) return Redirect(returnUrl);
             return RedirectToAction("Details", "Customer", new { id = termin.CustomerId });
         }
 

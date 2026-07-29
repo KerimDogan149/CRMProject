@@ -6,7 +6,7 @@
 <div class="container mt-4 mb-5">
     <div class="d-flex justify-content-between align-items-center mb-4">
         <h2 class="text-white">Edit Reminder</h2>
-        <a asp-controller="Customer" asp-action="Details" asp-route-id="@Model.CustomerId" class="btn btn-info text-dark shadow-sm fw-bold px-4">Cancel</a>
+        @if(!string.IsNullOrEmpty((string)ViewBag.ReturnUrl)) { <a href="@ViewBag.ReturnUrl" class="btn btn-info text-dark shadow-sm fw-bold px-4">Cancel</a> } else { <a asp-controller="Customer" asp-action="Details" asp-route-id="@Model.CustomerId" class="btn btn-info text-dark shadow-sm fw-bold px-4">Cancel</a> }
     </div>
 
     <div class="card shadow-sm" style="background-color: #164e58;">
@@ -14,6 +14,7 @@
             <form asp-action="Edit" method="post">
                 <input type="hidden" asp-for="Id" />
                 <input type="hidden" asp-for="CustomerId" />
+                <input type="hidden" name="returnUrl" value="@ViewBag.ReturnUrl" />
 
                 <div class="row">
                     <div class="col-md-6 mb-3">

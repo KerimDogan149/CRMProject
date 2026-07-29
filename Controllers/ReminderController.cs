@@ -150,35 +150,48 @@ namespace CRMProject.Controllers
         }
 
         [HttpGet]
-        public async Task<IActionResult> Edit(int id)
+        public async Task<IActionResult> Edit(int id, string returnUrl = null)
         {
             var reminder = await _reminderRepository.GetFirstOrDefaultAsync(r => r.Id == id, "Customer");
             if (reminder == null) return NotFound();
 
             var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
             if (reminder.AppUserId != userId) 
-                return RedirectToAction("Details", "Customer", new { id = reminder.CustomerId }); // Sadece oluşturan kişi düzenleyebilir
+            {
+                if (!string.IsNullOrEmpty(returnUrl)) return Redirect(returnUrl);
+                return RedirectToAction("Details", "Customer", new { id = reminder.CustomerId });
+            }
             
             if (reminder.Status == "Completed")
-                return RedirectToAction("Details", "Customer", new { id = reminder.CustomerId }); // Tamamlanmış olanlar düzenlenemez
+            {
+                if (!string.IsNullOrEmpty(returnUrl)) return Redirect(returnUrl);
+                return RedirectToAction("Details", "Customer", new { id = reminder.CustomerId });
+            }
 
             ViewBag.CustomerName = $"{reminder.Customer.FirstName} {reminder.Customer.LastName} - {reminder.Customer.Company}";
+            ViewBag.ReturnUrl = returnUrl;
             
             return View(reminder);
         }
 
         [HttpPost]
-        public async Task<IActionResult> Edit(Reminder model)
+        public async Task<IActionResult> Edit(Reminder model, string returnUrl = null)
         {
             var reminder = await _reminderRepository.GetFirstOrDefaultAsync(r => r.Id == model.Id);
             if (reminder == null) return NotFound();
 
             var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
             if (reminder.AppUserId != userId) 
+            {
+                if (!string.IsNullOrEmpty(returnUrl)) return Redirect(returnUrl);
                 return RedirectToAction("Details", "Customer", new { id = reminder.CustomerId });
+            }
 
             if (reminder.Status == "Completed")
+            {
+                if (!string.IsNullOrEmpty(returnUrl)) return Redirect(returnUrl);
                 return RedirectToAction("Details", "Customer", new { id = reminder.CustomerId });
+            }
 
             reminder.CallDate = model.CallDate;
             reminder.CallTime = model.CallTime;
@@ -188,6 +201,7 @@ namespace CRMProject.Controllers
 
             await _reminderRepository.SaveAsync();
 
+            if (!string.IsNullOrEmpty(returnUrl)) return Redirect(returnUrl);
             return RedirectToAction("Details", "Customer", new { id = reminder.CustomerId });
         }
 

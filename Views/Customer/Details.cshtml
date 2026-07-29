@@ -157,7 +157,7 @@
             <h2 class="text-white mb-2">@(string.IsNullOrEmpty(Model.FirstName) && string.IsNullOrEmpty(Model.LastName) ? "NONE" : $"{Model.FirstName} {Model.LastName}") <span class="text-info fs-4 ms-2">@(string.IsNullOrEmpty(Model.Company) ? "" : Model.Company)</span></h2>
             <div>
                 <a asp-action="Edit" asp-route-id="@Model.Id" asp-route-returnUrl="@currentUrl" class="btn btn-sm btn-warning fw-bold shadow-sm"><i class="bi bi-pencil-square"></i> Edit</a>
-                <a asp-action="Index" 
+                <a asp-action="Index" asp-route-page="@ViewBag.CurrentPage"
                    asp-route-stateFilter="@ViewBag.StateFilter" asp-route-levelFilter="@ViewBag.LevelFilter" 
                    asp-route-zipGroupFilter="@ViewBag.ZipGroupFilter" asp-route-zipCodeFilter="@ViewBag.ZipCodeFilter" 
                    asp-route-trVisitStart="@ViewBag.TrVisitStart" asp-route-trVisitEnd="@ViewBag.TrVisitEnd" 
