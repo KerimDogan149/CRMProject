@@ -13,6 +13,7 @@
     <div>
         @if (User.IsInRole("Admin"))
         {
+            <button type="button" onclick="exportToExcel()" class="btn btn-warning me-2 shadow-sm text-dark fw-bold"><i class="bi bi-file-earmark-arrow-down"></i> Export to Excel</button>
             <a asp-action="ImportExcel" class="btn btn-success me-2 shadow-sm"><i class="bi bi-file-earmark-excel"></i> Import from Excel</a>
         }
         <a asp-action="Create" class="btn btn-primary shadow-sm"><i class="bi bi-person-plus"></i> New Customer</a>
@@ -511,6 +512,15 @@
                 });
             }
         });
+
+        function exportToExcel() {
+            var form = document.getElementById("filterForm");
+            if (form) {
+                var oldAction = form.action;
+                form.action = '/Customer/ExportExcel';
+                form.submit();
+                form.action = oldAction;
+            }
+        }
     </script>
 }
-

@@ -497,6 +497,92 @@ namespace CRMProject.Controllers
             return View();
         }
 
+        [HttpGet]
+        [Authorize(Roles = "Admin")]
+        public IActionResult ExportExcel([FromQuery] List<string> stateFilter = null, string levelFilter = "", string zipGroupFilter = "", string zipCodeFilter = "", DateTime? trVisitStart = null, DateTime? trVisitEnd = null, int? idFilter = null, string phoneFilter = "", string snoozeFilter = "All", string passedByFilter = "", string sortBy = "Default", string duplicateFilter = "All")
+        {
+            ViewBag.StateFilter = stateFilter;
+            ViewBag.LevelFilter = levelFilter;
+            ViewBag.ZipGroupFilter = zipGroupFilter;
+            ViewBag.ZipCodeFilter = zipCodeFilter;
+            ViewBag.TrVisitStart = trVisitStart;
+            ViewBag.TrVisitEnd = trVisitEnd;
+            ViewBag.IdFilter = idFilter;
+            ViewBag.PhoneFilter = phoneFilter;
+            ViewBag.SnoozeFilter = snoozeFilter;
+            ViewBag.PassedByFilter = passedByFilter;
+            ViewBag.SortBy = sortBy;
+            ViewBag.DuplicateFilter = duplicateFilter;
+            
+            return View();
+        }
+
+        [HttpGet]
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> DownloadExportExcel([FromQuery] List<string> stateFilter = null, string levelFilter = "", string zipGroupFilter = "", string zipCodeFilter = "", DateTime? trVisitStart = null, DateTime? trVisitEnd = null, int? idFilter = null, string phoneFilter = "", string snoozeFilter = "All", string passedByFilter = "", string sortBy = "Default", string duplicateFilter = "All")
+        {
+            var customers = await ApplyCustomerFilters(stateFilter, levelFilter, zipGroupFilter, zipCodeFilter, trVisitStart, trVisitEnd, idFilter, phoneFilter, snoozeFilter, passedByFilter, sortBy, duplicateFilter);
+
+            using (var workbook = new ClosedXML.Excel.XLWorkbook())
+            {
+                var worksheet = workbook.Worksheets.Add("Customers");
+
+                string[] headers = {
+                    "Company", "First Name", "Last Name", "Type", "Address", "City",
+                    "State", "Zip Code", "Home Phone", "Cell Phone", "Phone 2", "Phone 3",
+                    "Phone 4", "Directory", "PassedBy", "Purchase", "TR Visit Date"
+                };
+
+                for (int i = 0; i < headers.Length; i++)
+                {
+                    worksheet.Cell(1, i + 1).Value = headers[i];
+                    worksheet.Cell(1, i + 1).Style.Font.Bold = true;
+                }
+
+                int row = 2;
+                string? C(string? v) => string.Equals(v, "none", StringComparison.OrdinalIgnoreCase) ? "" : v;
+
+                foreach (var customer in customers)
+                {
+                    worksheet.Cell(row, 1).Value = C(customer.Company);
+                    worksheet.Cell(row, 2).Value = C(customer.FirstName);
+                    worksheet.Cell(row, 3).Value = C(customer.LastName);
+                    worksheet.Cell(row, 4).Value = C(customer.Type);
+                    worksheet.Cell(row, 5).Value = C(customer.Address);
+                    worksheet.Cell(row, 6).Value = C(customer.City);
+                    worksheet.Cell(row, 7).Value = C(customer.State);
+                    worksheet.Cell(row, 8).Value = C(customer.ZipCode);
+                    worksheet.Cell(row, 9).Value = C(customer.HomePhone);
+                    worksheet.Cell(row, 10).Value = C(customer.CellPhone);
+                    worksheet.Cell(row, 11).Value = C(customer.Phone2);
+                    worksheet.Cell(row, 12).Value = C(customer.Phone3);
+                    worksheet.Cell(row, 13).Value = C(customer.Phone4);
+                    worksheet.Cell(row, 14).Value = C(customer.Directory);
+                    worksheet.Cell(row, 15).Value = C(customer.PassedBy);
+                    worksheet.Cell(row, 16).Value = C(customer.Purchase);
+                    
+                    if (customer.TrVisit.HasValue)
+                    {
+                        worksheet.Cell(row, 17).Value = customer.TrVisit.Value;
+                        worksheet.Cell(row, 17).Style.DateFormat.Format = "dd/MM/yyyy";
+                    }
+                    row++;
+                }
+
+                worksheet.Columns().AdjustToContents();
+
+                using (var stream = new System.IO.MemoryStream())
+                {
+                    workbook.SaveAs(stream);
+                    var content = stream.ToArray();
+                    
+                    Response.Cookies.Append("exportExcelDone", "true", new CookieOptions { Path = "/", HttpOnly = false, SameSite = SameSiteMode.Lax });
+                    
+                    return File(content, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", $"Customers_Export_{DateTime.Now:yyyyMMdd_HHmm}.xlsx");
+                }
+            }
+        }
+
         [HttpPost]
         [Authorize(Roles = "Admin")]
         public async Task<IActionResult> ImportExcel(IFormFile file)

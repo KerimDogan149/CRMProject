@@ -1,0 +1,92 @@
+@{
+    ViewData["Title"] = "Export Customers to Excel";
+}
+
+<div class="container mt-4 mb-5">
+    <div class="card shadow-lg border-0 rounded-4" style="background-color: #0b343d; max-width: 600px; margin: 0 auto;">
+        <div class="card-header border-bottom-0 text-white p-4" style="background-color: rgba(34, 211, 238, 0.1); border-top-left-radius: 1rem; border-top-right-radius: 1rem;">
+            <h3 class="mb-0 fw-bold"><i class="bi bi-file-earmark-arrow-down-fill text-info me-2"></i>Export Customers to Excel</h3>
+        </div>
+        <div class="card-body p-4 p-md-5">
+            <p class="text-white-50 mb-4">The exported Excel file will match the following column order (Row 1 will be exported as header):</p>
+            <ul class="text-info small mb-4 fw-bold" style="list-style-type: square;">
+                <li>Column 1: Company</li>
+                <li>Column 2: First Name</li>
+                <li>Column 3: Last Name</li>
+                <li>Column 4: Type</li>
+                <li>Column 5: Address</li>
+                <li>Column 6: City</li>
+                <li>Column 7: State</li>
+                <li>Column 8: Zip Code</li>
+                <li>Column 9: Home Phone</li>
+                <li>Column 10: Cell Phone</li>
+                <li>Column 11: Phone 2</li>
+                <li>Column 12: Phone 3</li>
+                <li>Column 13: Phone 4</li>
+                <li>Column 14: Directory</li>
+                <li>Column 15: PassedBy</li>
+                <li>Column 16: Purchase</li>
+                <li>Column 17: TR Visit Date <span class="text-warning fw-bold">(HÜCRE TARİH OLARAK AYARLANMALI !!)</span></li>
+            </ul>
+
+            <div class="mb-4 p-3 rounded-3" style="background-color: rgba(0,0,0,0.15);">
+                <p class="text-info small fw-bold mb-0"><i class="bi bi-info-circle me-1"></i> Note: The exported file will only contain the customers that match your current filters on the list page.</p>
+            </div>
+
+            <form id="exportForm" asp-action="DownloadExportExcel" method="get">
+                @if (ViewBag.StateFilter != null)
+                {
+                    foreach (var state in ViewBag.StateFilter)
+                    {
+                        <input type="hidden" name="stateFilter" value="@state" />
+                    }
+                }
+                <input type="hidden" name="levelFilter" value="@ViewBag.LevelFilter" />
+                <input type="hidden" name="zipGroupFilter" value="@ViewBag.ZipGroupFilter" />
+                <input type="hidden" name="zipCodeFilter" value="@ViewBag.ZipCodeFilter" />
+                <input type="hidden" name="trVisitStart" value="@ViewBag.TrVisitStart" />
+                <input type="hidden" name="trVisitEnd" value="@ViewBag.TrVisitEnd" />
+                <input type="hidden" name="idFilter" value="@ViewBag.IdFilter" />
+                <input type="hidden" name="phoneFilter" value="@ViewBag.PhoneFilter" />
+                <input type="hidden" name="snoozeFilter" value="@ViewBag.SnoozeFilter" />
+                <input type="hidden" name="passedByFilter" value="@ViewBag.PassedByFilter" />
+                <input type="hidden" name="sortBy" value="@ViewBag.SortBy" />
+                <input type="hidden" name="duplicateFilter" value="@ViewBag.DuplicateFilter" />
+                
+                <div class="d-flex justify-content-between align-items-center border-top border-info border-opacity-25 pt-4">
+                    <button type="submit" asp-action="Index" class="btn btn-info text-dark shadow-sm fw-bold px-4">Cancel</button>
+                    <button type="submit" onclick="showLoading()" class="btn btn-warning fw-bold px-5 py-2 fs-5 text-dark shadow-sm" style="border-radius: 30px; transition: transform 0.2s;" onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'">
+                        <i class="bi bi-download me-2"></i> Download Excel
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+        function showLoading() {
+            document.cookie = "exportExcelDone=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
+            
+            Swal.fire({
+                title: 'Preparing Data...',
+                html: 'Generating your Excel file. Please wait.',
+                allowOutsideClick: false,
+                showConfirmButton: false,
+                didOpen: () => {
+                    Swal.showLoading();
+                    
+                    var downloadTimer = setInterval(function() {
+                        if (document.cookie.indexOf("exportExcelDone=true") !== -1) {
+                            clearInterval(downloadTimer);
+                            document.cookie = "exportExcelDone=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
+                            Swal.close();
+                        }
+                    }, 500);
+                }
+            });
+        }
+    </script>
+}
