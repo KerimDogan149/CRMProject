@@ -19,12 +19,14 @@ namespace CRMProject.Controllers
         private readonly IRepository<Customer> _customerRepository;
         private readonly IRepository<CustomerNote> _noteRepository;
         private readonly IRepository<Reminder> _reminderRepository;
+        private readonly IRepository<UserActivityLog> _activityLogRepository;
 
-        public CustomerController(IRepository<Customer> customerRepository, IRepository<CustomerNote> noteRepository, IRepository<Reminder> reminderRepository)
+        public CustomerController(IRepository<Customer> customerRepository, IRepository<CustomerNote> noteRepository, IRepository<Reminder> reminderRepository, IRepository<UserActivityLog> activityLogRepository)
         {
             _customerRepository = customerRepository;
             _noteRepository = noteRepository;
             _reminderRepository = reminderRepository;
+            _activityLogRepository = activityLogRepository;
         }
 
         public static readonly List<string> ZipGroups = new List<string>
@@ -201,7 +203,25 @@ namespace CRMProject.Controllers
         public async Task<IActionResult> Details(int id, string source = "", int? activeReminderId = null, DateTime? remStartDate = null, DateTime? remEndDate = null, bool remMyRemindersOnly = false, bool remShowCompleted = false, [FromQuery] List<string> stateFilter = null, string levelFilter = "", string zipGroupFilter = "", string zipCodeFilter = "", DateTime? trVisitStart = null, DateTime? trVisitEnd = null, int? idFilter = null, string phoneFilter = "", string snoozeFilter = "All", string passedByFilter = "", string sortBy = "Default", string duplicateFilter = "All")
         {
             var customer = await _customerRepository.GetFirstOrDefaultAsync(c => c.Id == id, "Notes.AppUser,Reminders.AppUser,Termins.AppUser,Termins.SalesmanTruck");
-            if (customer == null) return NotFound();
+            if (customer == null)
+            {
+                return NotFound();
+            }
+
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (!string.IsNullOrEmpty(userId))
+            {
+                var log = new UserActivityLog
+                {
+                    AppUserId = userId,
+                    ActionType = "Details View",
+                    EntityName = "Customer",
+                    EntityId = id.ToString(),
+                    Description = $"Viewed customer details. (Customer ID: {id})"
+                };
+                await _activityLogRepository.AddAsync(log);
+                await _activityLogRepository.SaveAsync();
+            }
 
             int? prevId = null;
             int? nextId = null;
@@ -218,7 +238,6 @@ namespace CRMProject.Controllers
 
             if (source == "reminders" && activeReminderId.HasValue)
             {
-                var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
                 var query = _reminderRepository.GetQueryable().AsQueryable();
 
                 if (!remShowCompleted) query = query.Where(r => r.Status != "Completed");
@@ -229,8 +248,6 @@ namespace CRMProject.Controllers
                 var remindersList = await query.ToListAsync();
                 var reminders = remindersList.OrderBy(r => r.CallDate).ThenBy(r => r.CallTime).ToList();
 
-                // Tüm hatırlatıcıları CustomerId'ye göre gruplayıp ilklerini (benzersiz müşterileri) alıyoruz.
-                // GroupBy, source listesindeki ilk karşılaşma sırasını (kronolojik sırayı) korur.
                 var distinctReminders = reminders.GroupBy(r => r.CustomerId).Select(g => g.First()).ToList();
 
                 var currentIndex = distinctReminders.FindIndex(r => r.CustomerId == id);
@@ -262,14 +279,12 @@ namespace CRMProject.Controllers
                 }
             }
             
-            // Update LastViewedAt
             customer.LastViewedAt = DateTime.Now;
             await _customerRepository.SaveAsync();
             
             ViewBag.PrevId = prevId;
             ViewBag.NextId = nextId;
 
-            // Source & Reminder Filters
             ViewBag.Source = source;
             ViewBag.ActiveReminderId = activeReminderId;
             ViewBag.PrevReminderId = prevReminderId;
@@ -279,7 +294,6 @@ namespace CRMProject.Controllers
             ViewBag.RemMyRemindersOnly = remMyRemindersOnly;
             ViewBag.RemShowCompleted = remShowCompleted;
             
-            // Pass filters to View so next/prev buttons can carry them
             ViewBag.StateFilter = string.Join(",", selectedStatesList);
             ViewBag.LevelFilter = levelFilter;
             ViewBag.ZipGroupFilter = zipGroupFilter;
@@ -357,6 +371,22 @@ namespace CRMProject.Controllers
 
                 await _customerRepository.AddAsync(customer);
                 await _customerRepository.SaveAsync();
+
+                var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+                if (!string.IsNullOrEmpty(userId))
+                {
+                    var log = new UserActivityLog
+                    {
+                        AppUserId = userId,
+                        ActionType = "Customer Create",
+                        EntityName = "Customer",
+                        EntityId = customer.Id.ToString(),
+                        Description = "Added new customer."
+                    };
+                    await _activityLogRepository.AddAsync(log);
+                    await _activityLogRepository.SaveAsync();
+                }
+
                 TempData["SuccessMessage"] = "Customer added successfully.";
                 return RedirectToAction(nameof(Index));
             }
@@ -419,8 +449,49 @@ namespace CRMProject.Controllers
                     }
                 }
 
+                var oldCustomer = await _customerRepository.GetQueryable().AsNoTracking().FirstOrDefaultAsync(c => c.Id == id);
+                if (oldCustomer != null)
+                {
+                    var changes = new List<string>();
+                    
+                    if (oldCustomer.FirstName != customer.FirstName) changes.Add($"First Name: '{oldCustomer.FirstName}' -> '{customer.FirstName}'");
+                    if (oldCustomer.LastName != customer.LastName) changes.Add($"Last Name: '{oldCustomer.LastName}' -> '{customer.LastName}'");
+                    if (oldCustomer.Company != customer.Company) changes.Add($"Company: '{oldCustomer.Company}' -> '{customer.Company}'");
+                    if (oldCustomer.Level != customer.Level) changes.Add($"Level: '{oldCustomer.Level}' -> '{customer.Level}'");
+                    if (oldCustomer.Type != customer.Type) changes.Add($"Type: '{oldCustomer.Type}' -> '{customer.Type}'");
+                    if (oldCustomer.Address != customer.Address) changes.Add($"Address: '{oldCustomer.Address}' -> '{customer.Address}'");
+                    if (oldCustomer.City != customer.City) changes.Add($"City: '{oldCustomer.City}' -> '{customer.City}'");
+                    if (oldCustomer.State != customer.State) changes.Add($"State: '{oldCustomer.State}' -> '{customer.State}'");
+                    if (oldCustomer.ZipCode != customer.ZipCode) changes.Add($"ZipCode: '{oldCustomer.ZipCode}' -> '{customer.ZipCode}'");
+                    if (oldCustomer.HomePhone != customer.HomePhone) changes.Add($"Home Phone: '{oldCustomer.HomePhone}' -> '{customer.HomePhone}'");
+                    if (oldCustomer.CellPhone != customer.CellPhone) changes.Add($"Cell Phone: '{oldCustomer.CellPhone}' -> '{customer.CellPhone}'");
+                    if (oldCustomer.PassedBy != customer.PassedBy) changes.Add($"Passed By: '{oldCustomer.PassedBy}' -> '{customer.PassedBy}'");
+                    if (oldCustomer.IsSnoozed != customer.IsSnoozed) changes.Add($"Snoozed: '{oldCustomer.IsSnoozed}' -> '{customer.IsSnoozed}'");
+                    if (oldCustomer.Purchase != customer.Purchase) changes.Add($"Purchase: '{oldCustomer.Purchase}' -> '{customer.Purchase}'");
+                    if (oldCustomer.Directory != customer.Directory) changes.Add($"Directory: '{oldCustomer.Directory}' -> '{customer.Directory}'");
+                    
+                    if (changes.Any())
+                    {
+                        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+                        if (!string.IsNullOrEmpty(userId))
+                        {
+                            var log = new UserActivityLog
+                            {
+                                AppUserId = userId,
+                                ActionType = "Customer Edit",
+                                EntityName = "Customer",
+                                EntityId = id.ToString(),
+                                Description = $"(Customer ID: {id}) Edited Updated Fields:\n" + string.Join("\n", changes)
+                            };
+                            await _activityLogRepository.AddAsync(log);
+                        }
+                    }
+                }
+
                 _customerRepository.Update(customer);
                 await _customerRepository.SaveAsync();
+                await _activityLogRepository.SaveAsync();
+                
                 TempData["SuccessMessage"] = "Customer updated successfully.";
                 return RedirectToAction(nameof(Details), new { id = customer.Id });
             }
@@ -447,7 +518,22 @@ namespace CRMProject.Controllers
                     AppUserId = userId!
                 };
                 await _noteRepository.AddAsync(note);
+                
+                if (!string.IsNullOrEmpty(userId))
+                {
+                    var log = new UserActivityLog
+                    {
+                        AppUserId = userId,
+                        ActionType = "Add Note",
+                        EntityName = "Customer",
+                        EntityId = customerId.ToString(),
+                        Description = $"(Customer ID: {customerId}) New Note Added:\n{noteText}"
+                    };
+                    await _activityLogRepository.AddAsync(log);
+                }
+                
                 await _noteRepository.SaveAsync();
+                await _activityLogRepository.SaveAsync();
             }
             if (!string.IsNullOrEmpty(returnUrl)) return Redirect(returnUrl);
             return RedirectToAction(nameof(Details), new { id = customerId });
@@ -460,12 +546,27 @@ namespace CRMProject.Controllers
             if (note != null && !string.IsNullOrWhiteSpace(updatedText))
             {
                 var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-                // Sadece notu yazan kişi kendi notunu düzenleyebilir
                 if (note.AppUserId == userId)
                 {
-                    note.NoteText = updatedText;
-                    note.UpdatedAt = DateTime.Now;
-                    await _noteRepository.SaveAsync();
+                    string oldText = note.NoteText;
+                    if (oldText != updatedText)
+                    {
+                        note.NoteText = updatedText;
+                        note.UpdatedAt = DateTime.Now;
+                        
+                        var log = new UserActivityLog
+                        {
+                            AppUserId = userId,
+                            ActionType = "Edit Note",
+                            EntityName = "Customer",
+                            EntityId = customerId.ToString(),
+                            Description = $"(Customer ID: {customerId}) Note Edited:\n'{oldText}' -> '{updatedText}'"
+                        };
+                        await _activityLogRepository.AddAsync(log);
+                        
+                        await _noteRepository.SaveAsync();
+                        await _activityLogRepository.SaveAsync();
+                    }
                 }
             }
             if (!string.IsNullOrEmpty(returnUrl)) return Redirect(returnUrl);
@@ -479,11 +580,26 @@ namespace CRMProject.Controllers
             if (note != null)
             {
                 var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-                // Admin silebilir veya notu yazan kişi silebilir
                 if (User.IsInRole("Admin") || note.AppUserId == userId)
                 {
+                    string deletedText = note.NoteText;
                     _noteRepository.Remove(note);
+                    
+                    if (!string.IsNullOrEmpty(userId))
+                    {
+                        var log = new UserActivityLog
+                        {
+                            AppUserId = userId,
+                            ActionType = "Delete Note",
+                            EntityName = "Customer",
+                            EntityId = customerId.ToString(),
+                            Description = $"(Customer ID: {customerId}) Note Deleted:\n{deletedText}"
+                        };
+                        await _activityLogRepository.AddAsync(log);
+                    }
+                    
                     await _noteRepository.SaveAsync();
+                    await _activityLogRepository.SaveAsync();
                 }
             }
             if (!string.IsNullOrEmpty(returnUrl)) return Redirect(returnUrl);
@@ -523,7 +639,7 @@ namespace CRMProject.Controllers
         {
             var customers = await ApplyCustomerFilters(stateFilter, levelFilter, zipGroupFilter, zipCodeFilter, trVisitStart, trVisitEnd, idFilter, phoneFilter, snoozeFilter, passedByFilter, sortBy, duplicateFilter);
 
-            using (var workbook = new ClosedXML.Excel.XLWorkbook())
+            using (var workbook = new XLWorkbook())
             {
                 var worksheet = workbook.Worksheets.Add("Customers");
 
@@ -611,13 +727,12 @@ namespace CRMProject.Controllers
                         }
                     }
 
-                    var rows = worksheet.RangeUsed().RowsUsed().Skip(1); // Skip header
+                    var rows = worksheet.RangeUsed().RowsUsed().Skip(1);
 
                     var phoneRegex = new System.Text.RegularExpressions.Regex(@"^\(\d{3}\) \d{3}-\d{4}$");
                     int[] phoneColumns = { 9, 10, 11, 12, 13 };
                     string[] phoneColumnNames = { "Home Phone", "Cell Phone", "Phone 2", "Phone 3", "Phone 4" };
 
-                    // Tarih formatı, zorunlu alanlar ve Telefon kontrolleri
                     foreach (var row in rows)
                     {
                         var firstNameCell = row.Cell(2);
@@ -632,7 +747,6 @@ namespace CRMProject.Controllers
                             errors.Add($"&bull; {row.RowNumber()}. Satırdaki 'Last Name' (3. Sütun) boş bırakılamaz.");
                         }
 
-                        // Telefon numarası kontrolleri
                         for (int c = 0; c < phoneColumns.Length; c++)
                         {
                             var phoneCell = row.Cell(phoneColumns[c]);
@@ -670,20 +784,15 @@ namespace CRMProject.Controllers
                         {
                             if (trVisitCell.TryGetValue<DateTime>(out var dt))
                             {
-                                // Eğer Excel hücresi gerçekten "Tarih" formatındaysa direkt alır.
                                 trVisitDate = dt;
                             }
                             else
                             {
-                                // Eğer hücre düz metin (String) olarak girilmişse farklı dilleri deneyelim:
                                 var dateStr = trVisitCell.Value.ToString();
-                                
-                                // Önce Türkçe kültürüyle (10 Ağustos 2026, 10.08.2026) dene
                                 if (DateTime.TryParse(dateStr, new System.Globalization.CultureInfo("tr-TR"), System.Globalization.DateTimeStyles.None, out var dtTr))
                                 {
                                     trVisitDate = dtTr;
                                 }
-                                // Olmazsa İngilizce kültürüyle (10 August 2026, 10/08/2026) dene
                                 else if (DateTime.TryParse(dateStr, new System.Globalization.CultureInfo("en-US"), System.Globalization.DateTimeStyles.None, out var dtEn))
                                 {
                                     trVisitDate = dtEn;
@@ -708,7 +817,7 @@ namespace CRMProject.Controllers
                             Phone4 = FormatPhoneNumber(row.Cell(13)?.Value.ToString()),
                             Directory = row.Cell(14)?.Value.ToString(),
                             PassedBy = row.Cell(15)?.Value.ToString(),
-                            Level = "Normal", // Default olarak "Normal" atanıyor
+                            Level = "Normal",
                             Purchase = string.IsNullOrWhiteSpace(purchaseVal) ? "NONE" : purchaseVal,
                             TrVisit = trVisitDate
                         };
@@ -752,7 +861,7 @@ namespace CRMProject.Controllers
                 return $"({tenDigits.Substring(0, 3)}) {tenDigits.Substring(3, 3)}-{tenDigits.Substring(6, 4)}";
             }
             
-            return phone; // Return original if not 10 or 11/12 digits
+            return phone;
         }
 
         [HttpPost]
@@ -769,6 +878,22 @@ namespace CRMProject.Controllers
             {
                 customer.IsSnoozed = isSnoozed;
                 await _customerRepository.SaveAsync();
+
+                var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+                if (!string.IsNullOrEmpty(userId))
+                {
+                    var statusStr = isSnoozed ? "Snoozed" : "Un-Snoozed";
+                    var log = new UserActivityLog
+                    {
+                        AppUserId = userId,
+                        ActionType = isSnoozed ? "Snooze Marked" : "Un-Snoozed Marked",
+                        EntityName = "Customer",
+                        EntityId = id.ToString(),
+                        Description = $"Customer marked as {statusStr}. (Customer ID: {id})"
+                    };
+                    await _activityLogRepository.AddAsync(log);
+                    await _activityLogRepository.SaveAsync();
+                }
             }
 
             if (Request.Headers["X-Requested-With"] == "XMLHttpRequest")
@@ -790,13 +915,28 @@ namespace CRMProject.Controllers
             var customer = await _customerRepository.GetFirstOrDefaultAsync(c => c.Id == id);
             if (customer != null)
             {
+                string? oldLevel = customer.Level;
                 customer.Level = level;
+                
+                var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+                if (!string.IsNullOrEmpty(userId) && oldLevel != level)
+                {
+                    var log = new UserActivityLog
+                    {
+                        AppUserId = userId,
+                        ActionType = "Customer Level Edit",
+                        EntityName = "Customer",
+                        EntityId = id.ToString(),
+                        Description = $"(Customer ID: {id}) Edited Updated Fields:\nLevel: '{oldLevel}' -> '{level}'"
+                    };
+                    await _activityLogRepository.AddAsync(log);
+                }
+                
                 await _customerRepository.SaveAsync();
+                await _activityLogRepository.SaveAsync();
                 return Json(new { success = true, newLevel = level });
             }
             return Json(new { success = false, message = "Customer not found" });
         }
     }
 }
-
-

@@ -26,7 +26,7 @@
                 <input type="hidden" name="returnUrl" value="@ViewBag.ReturnUrl" />
                 <input type="hidden" asp-for="CustomerId" />
 
-                <!-- Meeting Point Seçimi -->
+                <!-- Meeting Point Seï¿½imi -->
                 <div class="mb-4 p-3 rounded-3" style="background-color: rgba(0,0,0,0.15);">
                     <h5 class="text-info fw-bold mb-3">Meeting Point</h5>
                     
@@ -45,30 +45,30 @@
                         </div>
                     </div>
 
-                    <!-- Müþteri Adresi Gösterimi (Düzenlenebilir) -->
+                    <!-- Mï¿½ï¿½teri Adresi Gï¿½sterimi (Dï¿½zenlenebilir) -->
                     <div id="accountLocationDiv" class="mb-3">
-                        <p class="text-white-50 small mb-1">Current Address (If you edit, the customer's permanent address will also be updated):</p>
+                        <p class="text-white-50 small mb-1">Customer's Registered Address (Read-only):</p>
                         <div class="row g-2">
                             <div class="col-12">
                                 <label class="form-label text-info fw-bold small">Address (Street / Neighborhood / Avenue)</label>
-                                <input type="text" name="customerAddress" id="customerAddressInput" class="form-control bg-dark text-white border-info" value="@ViewBag.CustAddr" oninput="updateMapDebounced()">
+                                <input type="text" name="customerAddress" id="customerAddressInput" class="form-control bg-dark text-white border-info" value="@ViewBag.CustAddr" readonly>
                             </div>
                             <div class="col-md-4">
                                 <label class="form-label text-info fw-bold small">City</label>
-                                <input type="text" name="customerCity" id="customerCityInput" class="form-control bg-dark text-white border-info" value="@ViewBag.CustCity" oninput="updateMapDebounced()">
+                                <input type="text" name="customerCity" id="customerCityInput" class="form-control bg-dark text-white border-info" value="@ViewBag.CustCity" readonly>
                             </div>
                             <div class="col-md-4">
                                 <label class="form-label text-info fw-bold small">State</label>
-                                <input type="text" name="customerState" id="customerStateInput" class="form-control bg-dark text-white border-info" value="@ViewBag.CustState" oninput="updateMapDebounced()">
+                                <input type="text" name="customerState" id="customerStateInput" class="form-control bg-dark text-white border-info" value="@ViewBag.CustState" readonly>
                             </div>
                             <div class="col-md-4">
                                 <label class="form-label text-info fw-bold small">Zip Code</label>
-                                <input type="text" name="customerZip" id="customerZipInput" class="form-control bg-dark text-white border-info" value="@ViewBag.CustZip" oninput="updateMapDebounced()">
+                                <input type="text" name="customerZip" id="customerZipInput" class="form-control bg-dark text-white border-info" value="@ViewBag.CustZip" readonly>
                             </div>
                         </div>
                     </div>
 
-                    <!-- Özel Adres Giriþi -->
+                    <!-- ï¿½zel Adres Giriï¿½i -->
                     <div id="otherLocationDiv" class="mb-3" style="display:none;">
                         <p class="text-white-50 small mb-1">Enter New Address Details (Valid only for this termin):</p>
                         <div class="row g-2">
@@ -179,13 +179,13 @@
                 const city = document.getElementById('customerCityInput').value || "";
                 const state = document.getElementById('customerStateInput').value || "";
                 const zip = document.getElementById('customerZipInput').value || "";
-                query = ${addr}   .trim();
+                query = `${addr} ${city} ${state} ${zip}`.trim();
             } else {
                 const addr = document.getElementById('customAddressInput').value || "";
                 const city = document.getElementById('customCityInput').value || "";
                 const state = document.getElementById('customStateInput').value || "";
                 const zip = document.getElementById('customZipInput').value || "";
-                query = ${addr}   .trim();
+                query = `${addr} ${city} ${state} ${zip}`.trim();
             }
 
             setMapUrl(query);
@@ -195,7 +195,7 @@
             clearTimeout(mapTimeout);
             mapTimeout = setTimeout(function() {
                 updateMapImmediately();
-            }, 800); // Kullanýcý yazmayý bitirdikten 800ms sonra haritayý güncelle
+            }, 800); // Kullanï¿½cï¿½ yazmayï¿½ bitirdikten 800ms sonra haritayï¿½ gï¿½ncelle
         }
 
         function setMapUrl(address) {
@@ -208,7 +208,7 @@
             }
         }
 
-        // Sayfa yüklendiðinde ilk durumu ayarla
+        // Sayfa yï¿½klendiï¿½inde ilk durumu ayarla
         document.addEventListener("DOMContentLoaded", function() {
             toggleLocationFields();
             validateTime();
@@ -223,25 +223,25 @@
             const selectedDate = new Date(dateInput.value);
             const today = new Date();
             
-            // Seçilen tarih bugünse
+            // Seï¿½ilen tarih bugï¿½nse
             if (selectedDate.setHours(0,0,0,0) === today.setHours(0,0,0,0)) {
                 const now = new Date();
                 const currentHours = now.getHours().toString().padStart(2, '0');
                 const currentMinutes = now.getMinutes().toString().padStart(2, '0');
-                const currentTime = ${currentHours}:;
+                const currentTime = `${currentHours}:${currentMinutes}`;
                 
-                // min attribute'unu þu anki saat yap
+                // min attribute'unu ï¿½u anki saat yap
                 timeInput.min = currentTime;
                 
                 if (timeInput.value < currentTime) {
-                    timeInput.value = currentTime; // Eðer eski bir saat seçiliyse þu anki saate eþitle
+                    timeInput.value = currentTime; // Eï¿½er eski bir saat seï¿½iliyse ï¿½u anki saate eï¿½itle
                     timeInput.setCustomValidity("You cannot select a past time for today.");
                     timeInput.reportValidity();
                 } else {
                     timeInput.setCustomValidity("");
                 }
             } else {
-                timeInput.min = ""; // Gelecek bir tarihse kýsýtlama yok
+                timeInput.min = ""; // Gelecek bir tarihse kï¿½sï¿½tlama yok
                 timeInput.setCustomValidity("");
             }
         }

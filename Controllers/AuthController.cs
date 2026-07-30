@@ -12,10 +12,12 @@ namespace CRMProject.Controllers
     public class AuthController : Controller
     {
         private readonly IRepository<AppUser> _userRepository;
+        private readonly IRepository<UserActivityLog> _activityLogRepository;
 
-        public AuthController(IRepository<AppUser> userRepository)
+        public AuthController(IRepository<AppUser> userRepository, IRepository<UserActivityLog> activityLogRepository)
         {
             _userRepository = userRepository;
+            _activityLogRepository = activityLogRepository;
         }
 
         [HttpGet]
@@ -76,6 +78,17 @@ namespace CRMProject.Controllers
                             IsPersistent = model.RememberMe
                         });
 
+                        var log = new UserActivityLog
+                        {
+                            AppUserId = user.Id,
+                            ActionType = "Login",
+                            EntityName = "System",
+                            EntityId = user.Id,
+                            Description = "User logged in to the system."
+                        };
+                        await _activityLogRepository.AddAsync(log);
+                        await _activityLogRepository.SaveAsync();
+
                         return RedirectToAction("Index", "Home");
                     }
                 }
@@ -88,6 +101,21 @@ namespace CRMProject.Controllers
 
         public async Task<IActionResult> Logout()
         {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (!string.IsNullOrEmpty(userId))
+            {
+                var log = new UserActivityLog
+                {
+                    AppUserId = userId,
+                    ActionType = "Logout",
+                    EntityName = "System",
+                    EntityId = userId,
+                    Description = "User logged out from the system."
+                };
+                await _activityLogRepository.AddAsync(log);
+                await _activityLogRepository.SaveAsync();
+            }
+
             await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
             return RedirectToAction("Index", "Home");
         }

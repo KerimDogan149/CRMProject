@@ -296,6 +296,44 @@ namespace CRMProject.Migrations
                     b.ToTable("Termins");
                 });
 
+            modelBuilder.Entity("CRMProject.Models.UserActivityLog", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("ActionType")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("AppUserId")
+                        .IsRequired()
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("EntityId")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("EntityName")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<DateTime>("Timestamp")
+                        .HasColumnType("datetime(6)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AppUserId");
+
+                    b.ToTable("UserActivityLogs");
+                });
+
             modelBuilder.Entity("CRMProject.Models.UserSession", b =>
                 {
                     b.Property<int>("Id")
@@ -382,6 +420,17 @@ namespace CRMProject.Migrations
                     b.Navigation("Customer");
 
                     b.Navigation("SalesmanTruck");
+                });
+
+            modelBuilder.Entity("CRMProject.Models.UserActivityLog", b =>
+                {
+                    b.HasOne("CRMProject.Models.AppUser", "AppUser")
+                        .WithMany()
+                        .HasForeignKey("AppUserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("AppUser");
                 });
 
             modelBuilder.Entity("CRMProject.Models.UserSession", b =>

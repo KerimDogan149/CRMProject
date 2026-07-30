@@ -17,15 +17,18 @@ namespace CRMProject.Controllers
         private readonly IRepository<Termin> _terminRepository;
         private readonly IRepository<Customer> _customerRepository;
         private readonly IRepository<SalesmanTruck> _truckRepository;
+        private readonly IRepository<UserActivityLog> _activityLogRepository;
 
         public TerminController(
             IRepository<Termin> terminRepository, 
             IRepository<Customer> customerRepository,
-            IRepository<SalesmanTruck> truckRepository)
+            IRepository<SalesmanTruck> truckRepository,
+            IRepository<UserActivityLog> activityLogRepository)
         {
             _terminRepository = terminRepository;
             _customerRepository = customerRepository;
             _truckRepository = truckRepository;
+            _activityLogRepository = activityLogRepository;
         }
 
         public IActionResult Calendar()
@@ -141,20 +144,34 @@ namespace CRMProject.Controllers
 
             if (ModelState.IsValid)
             {
-                if (model.UseAccountLocation)
-                {
-                    var cust = await _customerRepository.GetFirstOrDefaultAsync(c => c.Id == model.CustomerId);
-                    if (cust != null)
-                    {
-                        cust.Address = customerAddress;
-                        cust.City = customerCity;
-                        cust.State = customerState;
-                        cust.ZipCode = customerZip;
-                        await _customerRepository.SaveAsync();
-                    }
-                }
-
                 await _terminRepository.AddAsync(model);
+                
+                if (!string.IsNullOrEmpty(userId))
+                {
+                    string addressType = model.UseAccountLocation ? "Customer Registered Address" : "Other Address";
+                    string addressLog = model.UseAccountLocation 
+                        ? $"{customerAddress}, {customerCity}, {customerState} {customerZip}" 
+                        : $"{model.OtherAddress}, {model.OtherCity}, {model.OtherState} {model.OtherZipCode}";
+                    
+                    string truckName = "";
+                    if (model.SalesmanTruckId.HasValue)
+                    {
+                        var t = await _truckRepository.GetFirstOrDefaultAsync(x => x.Id == model.SalesmanTruckId.Value);
+                        if (t != null) truckName = $"{t.FirstName} {t.LastName}";
+                    }
+
+                    var log = new UserActivityLog
+                    {
+                        AppUserId = userId,
+                        ActionType = "Add Termin",
+                        EntityName = "Customer",
+                        EntityId = model.CustomerId.ToString(),
+                        Description = $"(Customer ID: {model.CustomerId}) New Termin Created:\nAddress Type: {addressType}\nAddress: {addressLog}\nVisit Date & Time: {model.TerminDate.ToString("dd.MM.yyyy")} {model.TerminTime.ToString(@"hh\:mm")}\nSalesman Truck: {truckName}\nVisit Notes: {(string.IsNullOrEmpty(model.Note) ? "" : model.Note)}"
+                    };
+                    await _activityLogRepository.AddAsync(log);
+                    await _activityLogRepository.SaveAsync();
+                }
+                
                 await _terminRepository.SaveAsync();
                 if (!string.IsNullOrEmpty(returnUrl)) return Redirect(returnUrl);
                 return RedirectToAction("Details", "Customer", new { id = model.CustomerId });
@@ -227,6 +244,58 @@ namespace CRMProject.Controllers
                 }
             }
 
+            List<string> changes = new List<string>();
+
+            if (termin.TerminDate != model.TerminDate)
+                changes.Add($"Visit Date: '{termin.TerminDate:dd.MM.yyyy}' -> '{model.TerminDate:dd.MM.yyyy}'");
+
+            if (termin.TerminTime != model.TerminTime)
+                changes.Add($"Visit Time: '{termin.TerminTime:hh\\:mm}' -> '{model.TerminTime:hh\\:mm}'");
+
+            if (termin.Note != model.Note)
+                changes.Add($"Visit Notes: '{(string.IsNullOrEmpty(termin.Note) ? "" : termin.Note)}' -> '{(string.IsNullOrEmpty(model.Note) ? "" : model.Note)}'");
+
+            if (termin.TerminResult != model.TerminResult)
+                changes.Add($"Result: '{(string.IsNullOrEmpty(termin.TerminResult) ? "" : termin.TerminResult)}' -> '{(string.IsNullOrEmpty(model.TerminResult) ? "" : model.TerminResult)}'");
+
+            if (termin.SalesmanTruckId != model.SalesmanTruckId)
+            {
+                string oldTruck = "";
+                if (termin.SalesmanTruckId.HasValue)
+                {
+                    var ot = await _truckRepository.GetFirstOrDefaultAsync(x => x.Id == termin.SalesmanTruckId.Value);
+                    if (ot != null) oldTruck = $"{ot.FirstName} {ot.LastName}";
+                }
+                string newTruck = "";
+                if (model.SalesmanTruckId.HasValue)
+                {
+                    var nt = await _truckRepository.GetFirstOrDefaultAsync(x => x.Id == model.SalesmanTruckId.Value);
+                    if (nt != null) newTruck = $"{nt.FirstName} {nt.LastName}";
+                }
+                changes.Add($"Salesman Truck: '{oldTruck}' -> '{newTruck}'");
+            }
+
+            string oldAddressType = termin.UseAccountLocation ? "Customer Registered Address" : "Other Address";
+            string newAddressType = model.UseAccountLocation ? "Customer Registered Address" : "Other Address";
+            string oldAddressLog = termin.UseAccountLocation 
+                ? (customerAddress != null ? $"{customerAddress}, {customerCity}, {customerState} {customerZip}" : "") 
+                : $"{termin.OtherAddress}, {termin.OtherCity}, {termin.OtherState} {termin.OtherZipCode}";
+            string newAddressLog = model.UseAccountLocation 
+                ? $"{customerAddress}, {customerCity}, {customerState} {customerZip}" 
+                : $"{model.OtherAddress}, {model.OtherCity}, {model.OtherState} {model.OtherZipCode}";
+
+            if (termin.UseAccountLocation != model.UseAccountLocation)
+            {
+                changes.Add($"Address Type: '{oldAddressType}' -> '{newAddressType}'");
+                changes.Add($"Address: '{oldAddressLog}' -> '{newAddressLog}'");
+            }
+            else if (!model.UseAccountLocation && (termin.OtherAddress != model.OtherAddress || termin.OtherCity != model.OtherCity || termin.OtherState != model.OtherState || termin.OtherZipCode != model.OtherZipCode))
+            {
+                changes.Add($"Address: '{oldAddressLog}' -> '{newAddressLog}'");
+            }
+
+
+
             termin.TerminDate = model.TerminDate;
             termin.TerminTime = model.TerminTime;
             termin.Note = model.Note;
@@ -240,6 +309,21 @@ namespace CRMProject.Controllers
             termin.UpdatedAt = DateTime.Now;
 
             await _terminRepository.SaveAsync();
+
+            if (changes.Count > 0)
+            {
+                string changeDesc = string.Join("\n", changes);
+                var log = new UserActivityLog
+                {
+                    AppUserId = userId,
+                    ActionType = "Edit Termin",
+                    EntityName = "Customer",
+                    EntityId = termin.CustomerId.ToString(),
+                    Description = $"(Customer ID: {termin.CustomerId}) Edited Updated Fields:\n{changeDesc}"
+                };
+                await _activityLogRepository.AddAsync(log);
+                await _activityLogRepository.SaveAsync();
+            }
 
             if (!string.IsNullOrEmpty(returnUrl)) return Redirect(returnUrl);
             return RedirectToAction("Details", "Customer", new { id = termin.CustomerId });
@@ -256,8 +340,38 @@ namespace CRMProject.Controllers
             
             if (termin.AppUserId == userId)
             {
+                string addressType = termin.UseAccountLocation ? "Customer Registered Address" : "Other Address";
+                string addressLog = "";
+                if (termin.UseAccountLocation)
+                {
+                    var cust = await _customerRepository.GetFirstOrDefaultAsync(c => c.Id == termin.CustomerId);
+                    if (cust != null) addressLog = $"{cust.Address}, {cust.City}, {cust.State} {cust.ZipCode}";
+                }
+                else
+                {
+                    addressLog = $"{termin.OtherAddress}, {termin.OtherCity}, {termin.OtherState} {termin.OtherZipCode}";
+                }
+
+                string truckName = "";
+                if (termin.SalesmanTruckId.HasValue)
+                {
+                    var t = await _truckRepository.GetFirstOrDefaultAsync(x => x.Id == termin.SalesmanTruckId.Value);
+                    if (t != null) truckName = $"{t.FirstName} {t.LastName}";
+                }
+
+                var log = new UserActivityLog
+                {
+                    AppUserId = userId,
+                    ActionType = "Delete Termin",
+                    EntityName = "Customer",
+                    EntityId = customerId.ToString(),
+                    Description = $"(Customer ID: {customerId}) Termin Deleted:\nAddress Type: {addressType}\nAddress: {addressLog}\nVisit Date & Time: {termin.TerminDate.ToString("dd.MM.yyyy")} {termin.TerminTime.ToString(@"hh\:mm")}\nSalesman Truck: {truckName}\nVisit Notes: {(string.IsNullOrEmpty(termin.Note) ? "" : termin.Note)}"
+                };
+                await _activityLogRepository.AddAsync(log);
+
                 _terminRepository.Remove(termin);
                 await _terminRepository.SaveAsync();
+                await _activityLogRepository.SaveAsync();
             }
 
             if (!string.IsNullOrEmpty(returnUrl)) return Redirect(returnUrl);
