@@ -1,9 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
+using Microsoft.EntityFrameworkCore;
 
 namespace CRMProject.Models
 {
+    [Index(nameof(CustomerId))]
     public class Termin : IValidatableObject
     {
         [Key]

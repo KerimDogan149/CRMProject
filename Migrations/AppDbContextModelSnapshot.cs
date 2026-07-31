@@ -61,7 +61,7 @@ namespace CRMProject.Migrations
                         .HasColumnType("longtext");
 
                     b.Property<string>("CellPhone")
-                        .HasColumnType("longtext");
+                        .HasColumnType("varchar(255)");
 
                     b.Property<string>("City")
                         .HasColumnType("longtext");
@@ -77,7 +77,7 @@ namespace CRMProject.Migrations
                         .HasColumnType("longtext");
 
                     b.Property<string>("HomePhone")
-                        .HasColumnType("longtext");
+                        .HasColumnType("varchar(255)");
 
                     b.Property<bool>("IsSnoozed")
                         .HasColumnType("tinyint(1)");
@@ -93,7 +93,7 @@ namespace CRMProject.Migrations
                         .HasColumnType("double");
 
                     b.Property<string>("Level")
-                        .HasColumnType("longtext");
+                        .HasColumnType("varchar(255)");
 
                     b.Property<double?>("Longitude")
                         .HasColumnType("double");
@@ -102,7 +102,7 @@ namespace CRMProject.Migrations
                         .HasColumnType("longtext");
 
                     b.Property<string>("PassedBy")
-                        .HasColumnType("longtext");
+                        .HasColumnType("varchar(255)");
 
                     b.Property<string>("Phone2")
                         .HasColumnType("longtext");
@@ -117,7 +117,7 @@ namespace CRMProject.Migrations
                         .HasColumnType("longtext");
 
                     b.Property<string>("State")
-                        .HasColumnType("longtext");
+                        .HasColumnType("varchar(255)");
 
                     b.Property<DateTime?>("TrVisit")
                         .HasColumnType("datetime(6)");
@@ -126,9 +126,25 @@ namespace CRMProject.Migrations
                         .HasColumnType("longtext");
 
                     b.Property<string>("ZipCode")
-                        .HasColumnType("longtext");
+                        .HasColumnType("varchar(255)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CellPhone");
+
+                    b.HasIndex("HomePhone");
+
+                    b.HasIndex("LastViewedAt");
+
+                    b.HasIndex("Level");
+
+                    b.HasIndex("PassedBy");
+
+                    b.HasIndex("State");
+
+                    b.HasIndex("TrVisit");
+
+                    b.HasIndex("ZipCode");
 
                     b.ToTable("Customers");
                 });

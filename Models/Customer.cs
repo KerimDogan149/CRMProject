@@ -1,8 +1,17 @@
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
+using Microsoft.EntityFrameworkCore;
 
 namespace CRMProject.Models
 {
+    [Index(nameof(State))]
+    [Index(nameof(PassedBy))]
+    [Index(nameof(ZipCode))]
+    [Index(nameof(Level))]
+    [Index(nameof(LastViewedAt))]
+    [Index(nameof(TrVisit))]
+    [Index(nameof(CellPhone))]
+    [Index(nameof(HomePhone))]
     public class Customer
     {
         [Key]

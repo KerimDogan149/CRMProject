@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.Http;
 using System.Linq;
 using System;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace CRMProject.Controllers
 {
@@ -20,13 +21,15 @@ namespace CRMProject.Controllers
         private readonly IRepository<CustomerNote> _noteRepository;
         private readonly IRepository<Reminder> _reminderRepository;
         private readonly IRepository<UserActivityLog> _activityLogRepository;
+        private readonly IMemoryCache _cache;
 
-        public CustomerController(IRepository<Customer> customerRepository, IRepository<CustomerNote> noteRepository, IRepository<Reminder> reminderRepository, IRepository<UserActivityLog> activityLogRepository)
+        public CustomerController(IRepository<Customer> customerRepository, IRepository<CustomerNote> noteRepository, IRepository<Reminder> reminderRepository, IRepository<UserActivityLog> activityLogRepository, IMemoryCache cache)
         {
             _customerRepository = customerRepository;
             _noteRepository = noteRepository;
             _reminderRepository = reminderRepository;
             _activityLogRepository = activityLogRepository;
+            _cache = cache;
         }
 
         public static readonly List<string> ZipGroups = new List<string>
@@ -42,7 +45,7 @@ namespace CRMProject.Controllers
             "FLORIDA-FL 2 33351-34997"
         };
 
-                private async Task<List<Customer>> ApplyCustomerFilters(
+                private (IQueryable<Customer> Query, bool RequiresInMemory) ApplyCustomerFilters(
             List<string> selectedStatesList, 
             string levelFilter, 
             string zipGroupFilter, 
@@ -56,7 +59,7 @@ namespace CRMProject.Controllers
             string sortBy,
             string duplicateFilter)
         {
-            var query = _customerRepository.GetQueryable();
+            var query = _customerRepository.GetQueryable().AsNoTracking();
             
             if (idFilter.HasValue)
                 query = query.Where(c => c.Id == idFilter.Value);
@@ -81,11 +84,11 @@ namespace CRMProject.Controllers
             if (!string.IsNullOrEmpty(phoneFilter))
             {
                 query = query.Where(c => 
-                    (c.CellPhone != null && c.CellPhone.Contains(phoneFilter)) || 
-                    (c.HomePhone != null && c.HomePhone.Contains(phoneFilter)) ||
-                    (c.Phone2 != null && c.Phone2.Contains(phoneFilter)) ||
-                    (c.Phone3 != null && c.Phone3.Contains(phoneFilter)) ||
-                    (c.Phone4 != null && c.Phone4.Contains(phoneFilter)));
+                    (c.CellPhone != null && c.CellPhone.StartsWith(phoneFilter)) || 
+                    (c.HomePhone != null && c.HomePhone.StartsWith(phoneFilter)) ||
+                    (c.Phone2 != null && c.Phone2.StartsWith(phoneFilter)) ||
+                    (c.Phone3 != null && c.Phone3.StartsWith(phoneFilter)) ||
+                    (c.Phone4 != null && c.Phone4.StartsWith(phoneFilter)));
             }
 
             if (snoozeFilter == "Snoozed")
@@ -99,11 +102,10 @@ namespace CRMProject.Controllers
             if (trVisitEnd.HasValue)
                 query = query.Where(c => c.TrVisit <= trVisitEnd.Value);
 
-            List<Customer> allCustomers;
             if (sortBy == "LeastViewed")
-                allCustomers = await query.OrderBy(c => c.LastViewedAt != null).ThenBy(c => c.LastViewedAt).ToListAsync();
+                query = query.OrderBy(c => c.LastViewedAt != null).ThenBy(c => c.LastViewedAt);
             else
-                allCustomers = await query.OrderByDescending(c => c.Id).ToListAsync();
+                query = query.OrderByDescending(c => c.Id);
 
             if (!string.IsNullOrEmpty(zipGroupFilter))
             {
@@ -112,10 +114,17 @@ namespace CRMProject.Controllers
                 {
                     string minZip = parts[0];
                     string maxZip = parts[1];
-                    allCustomers = allCustomers.Where(c => !string.IsNullOrEmpty(c.ZipCode) && string.Compare(c.ZipCode, minZip) >= 0 && string.Compare(c.ZipCode, maxZip) <= 0).ToList();
+                    query = query.Where(c => c.ZipCode != null && c.ZipCode.CompareTo(minZip) >= 0 && c.ZipCode.CompareTo(maxZip) <= 0);
                 }
             }
             
+            bool requiresInMemory = duplicateFilter == "OnlyDuplicates";
+
+            return (query, requiresInMemory);
+        }
+
+        private List<Customer> ApplyInMemoryFilters(List<Customer> allCustomers, string duplicateFilter)
+        {
             if (duplicateFilter == "OnlyDuplicates")
             {
                 var allPhones = allCustomers
@@ -127,7 +136,7 @@ namespace CRMProject.Controllers
                     .Select(g => g.Key)
                     .ToHashSet();
 
-                allCustomers = allCustomers.Where(c => 
+                return allCustomers.Where(c => 
                     (c.HomePhone != null && allPhones.Contains(c.HomePhone)) ||
                     (c.CellPhone != null && allPhones.Contains(c.CellPhone)) ||
                     (c.Phone2 != null && allPhones.Contains(c.Phone2)) ||
@@ -135,7 +144,6 @@ namespace CRMProject.Controllers
                     (c.Phone4 != null && allPhones.Contains(c.Phone4))
                 ).ToList();
             }
-
             return allCustomers;
         }
 
@@ -144,13 +152,18 @@ namespace CRMProject.Controllers
         {
             int pageSize = 25;
             
-            var states = await _customerRepository.GetQueryable()
-                            .Where(c => !string.IsNullOrEmpty(c.State))
-                            .Select(c => c.State!)
-                            .Distinct()
-                            .OrderBy(s => s)
-                            .ToListAsync();
+            if (!_cache.TryGetValue("CustomerStates", out List<string> states))
+            {
+                states = await _customerRepository.GetQueryable()
+                                .Where(c => !string.IsNullOrEmpty(c.State))
+                                .Select(c => c.State!)
+                                .Distinct()
+                                .OrderBy(s => s)
+                                .ToListAsync();
+                _cache.Set("CustomerStates", states, TimeSpan.FromHours(1));
+            }
             ViewBag.States = states;
+            
             var selectedStatesList = new List<string>();
             if (stateFilter != null && stateFilter.Any())
             {
@@ -160,12 +173,16 @@ namespace CRMProject.Controllers
             
             ViewBag.LevelFilter = levelFilter ?? "";
 
-            var passedByOptions = await _customerRepository.GetQueryable()
-                            .Where(c => !string.IsNullOrEmpty(c.PassedBy))
-                            .Select(c => c.PassedBy!)
-                            .Distinct()
-                            .OrderBy(p => p)
-                            .ToListAsync();
+            if (!_cache.TryGetValue("CustomerPassedByOptions", out List<string> passedByOptions))
+            {
+                passedByOptions = await _customerRepository.GetQueryable()
+                                .Where(c => !string.IsNullOrEmpty(c.PassedBy))
+                                .Select(c => c.PassedBy!)
+                                .Distinct()
+                                .OrderBy(p => p)
+                                .ToListAsync();
+                _cache.Set("CustomerPassedByOptions", passedByOptions, TimeSpan.FromHours(1));
+            }
             ViewBag.PassedByOptions = passedByOptions;
             ViewBag.PassedByFilter = passedByFilter ?? "";
             
@@ -189,10 +206,24 @@ namespace CRMProject.Controllers
                 ViewBag.TrVisitEnd = null;
             }
 
-            var allCustomers = await ApplyCustomerFilters(selectedStatesList, levelFilter, zipGroupFilter, zipCodeFilter, trVisitStart, trVisitEnd, idFilter, phoneFilter, snoozeFilter, passedByFilter, sortBy, duplicateFilter);
+            var filterResult = ApplyCustomerFilters(selectedStatesList, levelFilter, zipGroupFilter, zipCodeFilter, trVisitStart, trVisitEnd, idFilter, phoneFilter, snoozeFilter, passedByFilter, sortBy, duplicateFilter);
+            var query = filterResult.Query;
+            
+            int totalCount;
+            List<Customer> pagedCustomers;
 
-            int totalCount = allCustomers.Count;
-            var pagedCustomers = allCustomers.Skip((page - 1) * pageSize).Take(pageSize).ToList();
+            if (filterResult.RequiresInMemory)
+            {
+                var allCustomers = await query.ToListAsync();
+                allCustomers = ApplyInMemoryFilters(allCustomers, duplicateFilter);
+                totalCount = allCustomers.Count;
+                pagedCustomers = allCustomers.Skip((page - 1) * pageSize).Take(pageSize).ToList();
+            }
+            else
+            {
+                totalCount = await query.CountAsync();
+                pagedCustomers = await query.Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
+            }
             
             ViewBag.TotalCount = totalCount;
             ViewBag.CurrentPage = page;
@@ -269,19 +300,46 @@ namespace CRMProject.Controllers
             }
             else
             {
-                var allCustomers = await ApplyCustomerFilters(selectedStatesList, levelFilter, zipGroupFilter, zipCodeFilter, trVisitStart, trVisitEnd, idFilter, phoneFilter, snoozeFilter, passedByFilter, sortBy, duplicateFilter);
+                var filterResult = ApplyCustomerFilters(selectedStatesList, levelFilter, zipGroupFilter, zipCodeFilter, trVisitStart, trVisitEnd, idFilter, phoneFilter, snoozeFilter, passedByFilter, sortBy, duplicateFilter);
+                var query = filterResult.Query;
                 
-                var currentIndex = allCustomers.FindIndex(c => c.Id == id);
-                if (currentIndex >= 0)
+                if (filterResult.RequiresInMemory)
                 {
-                    if (currentIndex > 0) prevId = allCustomers[currentIndex - 1].Id;
-                    if (currentIndex < allCustomers.Count - 1) nextId = allCustomers[currentIndex + 1].Id;
-                    computedPage = (currentIndex / pageSize) + 1;
+                    var allCustomers = await query.ToListAsync();
+                    allCustomers = ApplyInMemoryFilters(allCustomers, duplicateFilter);
+                    var currentIndex = allCustomers.FindIndex(c => c.Id == id);
+                    if (currentIndex >= 0)
+                    {
+                        if (currentIndex > 0) prevId = allCustomers[currentIndex - 1].Id;
+                        if (currentIndex < allCustomers.Count - 1) nextId = allCustomers[currentIndex + 1].Id;
+                        computedPage = (currentIndex / pageSize) + 1;
+                    }
+                }
+                else
+                {
+                    var sqlQueryStr = query.ToQueryString();
+                    string cacheKey = "CustomerIds_" + BitConverter.ToString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(sqlQueryStr)));
+
+                    if (!_cache.TryGetValue(cacheKey, out List<int> allIds))
+                    {
+                        allIds = await query.Select(c => c.Id).ToListAsync();
+                        _cache.Set(cacheKey, allIds, TimeSpan.FromMinutes(15));
+                    }
+                    
+                    var currentIndex = allIds.IndexOf(id);
+                    if (currentIndex >= 0)
+                    {
+                        if (currentIndex > 0) prevId = allIds[currentIndex - 1];
+                        if (currentIndex < allIds.Count - 1) nextId = allIds[currentIndex + 1];
+                        computedPage = (currentIndex / pageSize) + 1;
+                    }
                 }
             }
             
             customer.LastViewedAt = DateTime.Now;
-            await _customerRepository.SaveAsync();
+            await _customerRepository.GetQueryable()
+                .Where(c => c.Id == id)
+                .ExecuteUpdateAsync(s => s.SetProperty(c => c.LastViewedAt, customer.LastViewedAt));
             
             ViewBag.PrevId = prevId;
             ViewBag.NextId = nextId;
@@ -638,7 +696,26 @@ namespace CRMProject.Controllers
         [Authorize(Roles = "Admin")]
         public async Task<IActionResult> DownloadExportExcel([FromQuery] List<string> stateFilter = null, string levelFilter = "", string zipGroupFilter = "", string zipCodeFilter = "", DateTime? trVisitStart = null, DateTime? trVisitEnd = null, int? idFilter = null, string phoneFilter = "", string snoozeFilter = "All", string passedByFilter = "", string sortBy = "Default", string duplicateFilter = "All")
         {
-            var customers = await ApplyCustomerFilters(stateFilter, levelFilter, zipGroupFilter, zipCodeFilter, trVisitStart, trVisitEnd, idFilter, phoneFilter, snoozeFilter, passedByFilter, sortBy, duplicateFilter);
+            var selectedStatesList = new List<string>();
+            if (stateFilter != null && stateFilter.Any())
+            {
+                selectedStatesList = stateFilter.SelectMany(s => s.Split(',')).Select(s => s.Trim()).Where(s => !string.IsNullOrEmpty(s)).ToList();
+            }
+
+            var filterResult = ApplyCustomerFilters(selectedStatesList, levelFilter, zipGroupFilter, zipCodeFilter, trVisitStart, trVisitEnd, idFilter, phoneFilter, snoozeFilter, passedByFilter, sortBy, duplicateFilter);
+            
+            var exportQuery = filterResult.Query.AsNoTracking();
+
+            List<Customer> customers;
+            if (filterResult.RequiresInMemory)
+            {
+                customers = await exportQuery.ToListAsync();
+                customers = ApplyInMemoryFilters(customers, duplicateFilter);
+            }
+            else
+            {
+                customers = await exportQuery.ToListAsync();
+            }
 
             using (var workbook = new XLWorkbook())
             {

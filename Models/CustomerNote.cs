@@ -1,8 +1,10 @@
 using System;
 using System.ComponentModel.DataAnnotations;
+using Microsoft.EntityFrameworkCore;
 
 namespace CRMProject.Models
 {
+    [Index(nameof(CustomerId))]
     public class CustomerNote
     {
         [Key]

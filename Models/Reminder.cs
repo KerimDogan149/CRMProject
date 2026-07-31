@@ -1,9 +1,11 @@
 using System;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using Microsoft.EntityFrameworkCore;
 
 namespace CRMProject.Models
 {
+    [Index(nameof(CustomerId))]
     public class Reminder
     {
         [Key]

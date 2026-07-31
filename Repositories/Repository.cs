@@ -38,7 +38,7 @@ namespace CRMProject.Repositories
                     query = query.Include(includeProp);
                 }
             }
-            return await query.ToListAsync();
+            return await query.AsSplitQuery().ToListAsync();
         }
 
         public async Task<T?> GetFirstOrDefaultAsync(Expression<Func<T, bool>> filter, string? includeProperties = null)
@@ -52,7 +52,7 @@ namespace CRMProject.Repositories
                     query = query.Include(includeProp);
                 }
             }
-            return await query.FirstOrDefaultAsync();
+            return await query.AsSplitQuery().FirstOrDefaultAsync();
         }
 
         public void Remove(T entity)

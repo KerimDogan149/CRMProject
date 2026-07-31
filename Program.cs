@@ -7,6 +7,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
+builder.Services.AddMemoryCache();
 
 builder.Services.AddDbContext<AppDbContext>(options =>
 {
@@ -51,9 +52,6 @@ using (var scope = app.Services.CreateScope())
 {
     var services = scope.ServiceProvider;
     var context = services.GetRequiredService<AppDbContext>();
-    
-    // Canlıya atıldığında eksik tabloları/sütunları otomatik günceller (Veri kaybı yaşanmaz!)
-    context.Database.Migrate();
     
     if (!context.AppUsers.Any())
     {
