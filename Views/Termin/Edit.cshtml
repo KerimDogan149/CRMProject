@@ -106,11 +106,11 @@
                 <div class="row mb-4">
                     <div class="col-md-6 mb-3 mb-md-0">
                         <label asp-for="TerminDate" class="form-label text-info fw-bold small">Visit Date</label>
-                        <input asp-for="TerminDate" type="date" id="terminDateInput" class="form-control form-control-lg bg-dark text-white border-info border-opacity-50" min="@DateTime.Now.ToString("yyyy-MM-dd")" required onchange="validateTime()" />
+                        <input asp-for="TerminDate" type="date" id="terminDateInput" class="form-control form-control-lg bg-dark text-white border-info border-opacity-50" required />
                     </div>
                     <div class="col-md-6">
                         <label asp-for="TerminTime" class="form-label text-info fw-bold small">Visit Time</label>
-                        <input asp-for="TerminTime" type="time" id="terminTimeInput" class="form-control form-control-lg bg-dark text-white border-info border-opacity-50" required onchange="validateTime()" />
+                        <input asp-for="TerminTime" type="time" id="terminTimeInput" class="form-control form-control-lg bg-dark text-white border-info border-opacity-50" required />
                     </div>
                 </div>
 
@@ -221,37 +221,10 @@
 
         document.addEventListener("DOMContentLoaded", function() {
             toggleLocationFields();
-            validateTime();
         });
 
         function validateTime() {
-            const dateInput = document.getElementById("terminDateInput");
-            const timeInput = document.getElementById("terminTimeInput");
-            
-            if (!dateInput.value || !timeInput.value) return;
-
-            const selectedDate = new Date(dateInput.value);
-            const today = new Date();
-            
-            if (selectedDate.setHours(0,0,0,0) === today.setHours(0,0,0,0)) {
-                const now = new Date();
-                const currentHours = now.getHours().toString().padStart(2, '0');
-                const currentMinutes = now.getMinutes().toString().padStart(2, '0');
-                const currentTime = `${currentHours}:${currentMinutes}`;
-                
-                timeInput.min = currentTime;
-                
-                if (timeInput.value < currentTime) {
-                    timeInput.value = currentTime;
-                    timeInput.setCustomValidity("You cannot select a past time for today.");
-                    timeInput.reportValidity();
-                } else {
-                    timeInput.setCustomValidity("");
-                }
-            } else {
-                timeInput.min = "";
-                timeInput.setCustomValidity("");
-            }
+            // Geriye dönük termin (ziyaret) girilebilmesi için zaman kısıtlaması kaldırıldı.
         }
     </script>
 }

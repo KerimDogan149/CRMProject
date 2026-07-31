@@ -103,12 +103,12 @@
                 <div class="row mb-4">
                     <div class="col-md-6 mb-3 mb-md-0">
                         <label asp-for="TerminDate" class="form-label text-info fw-bold small">Visit Date</label>
-                        <input asp-for="TerminDate" type="date" id="terminDateInput" class="form-control form-control-lg bg-dark text-white border-info border-opacity-50" min="@DateTime.Now.ToString("yyyy-MM-dd")" required onchange="validateTime()" />
+                        <input asp-for="TerminDate" type="date" id="terminDateInput" class="form-control form-control-lg bg-dark text-white border-info border-opacity-50" required />
                         <span asp-validation-for="TerminDate" class="text-danger small"></span>
                     </div>
                     <div class="col-md-6">
                         <label asp-for="TerminTime" class="form-label text-info fw-bold small">Visit Time</label>
-                        <input asp-for="TerminTime" type="time" id="terminTimeInput" class="form-control form-control-lg bg-dark text-white border-info border-opacity-50" required onchange="validateTime()" />
+                        <input asp-for="TerminTime" type="time" id="terminTimeInput" class="form-control form-control-lg bg-dark text-white border-info border-opacity-50" required />
                         <span asp-validation-for="TerminTime" class="text-danger small"></span>
                     </div>
                 </div>
@@ -208,16 +208,14 @@
             }
         }
 
-        // Sayfa y�klendi�inde ilk durumu ayarla
+        // Sayfa yklendiinde ilk durumu ayarla
         document.addEventListener("DOMContentLoaded", function() {
             toggleLocationFields();
-            validateTime();
         });
 
         function validateTime() {
             const dateInput = document.getElementById("terminDateInput");
             const timeInput = document.getElementById("terminTimeInput");
-            
             if (!dateInput.value || !timeInput.value) return;
 
             const selectedDate = new Date(dateInput.value);

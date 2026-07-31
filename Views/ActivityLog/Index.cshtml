@@ -1,13 +1,134 @@
 @model IEnumerable<CRMProject.Models.UserActivityLog>
 @{
-    ViewData["Title"] = "User Activity Logs";
+    ViewData["Title"] = "Worker Activity Logs";
 }
 <div class="container-fluid mt-4 mb-5">
     <div class="d-flex justify-content-between align-items-center mb-4">
-        <h1 class="h3 text-info fw-bold mb-0" style="text-shadow: 0 0 10px rgba(13, 202, 240, 0.3);">
-            <i class="bi bi-clock-history me-2"></i>User Activity Logs
+        <h1 class="h3 text-white fw-bold mb-0">
+            <i class="bi bi-clock-history text-info me-2"></i>Worker Activity Logs
         </h1>
     </div>
+
+    <!-- Filtreleme Alanı -->
+    <div class="row mb-3 bg-dark bg-opacity-25 p-3 rounded-4 border border-info border-opacity-25 mx-0 shadow-sm" style="background-color: #0b343d;">
+        <div class="col-12 px-0">
+            <form id="filterForm" asp-action="Index" method="get" class="row g-3 align-items-end">
+                <div class="col-md-3">
+                    <label class="form-label text-info fw-bold small mb-1">User Filter</label>
+                    <select id="userFilter" name="userFilter" data-placeholder="All" style="visibility: hidden; height: 38px; width: 100%;">
+                        <option value="">All</option>
+                        @if (ViewBag.Users != null)
+                        {
+                            foreach (var u in ViewBag.Users)
+                            {
+                                if (ViewBag.UserFilter == u.Id)
+                                {
+                                    <option value="@u.Id" selected>@u.FirstName @u.LastName</option>
+                                }
+                                else
+                                {
+                                    <option value="@u.Id">@u.FirstName @u.LastName</option>
+                                }
+                            }
+                        }
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label text-info fw-bold small mb-1">Action Type</label>
+                    <select id="actionTypeFilter" name="actionTypeFilter" data-placeholder="All" style="visibility: hidden; height: 38px; width: 100%;">
+                        <option value="">All</option>
+                        @if (ViewBag.GroupedActionTypes != null)
+                        {
+                            foreach (var group in (System.Collections.Generic.Dictionary<string, System.Collections.Generic.List<string>>)ViewBag.GroupedActionTypes)
+                            {
+                                <optgroup label="@group.Key">
+                                    @foreach (var a in group.Value)
+                                    {
+                                        if (ViewBag.ActionTypeFilter == a)
+                                        {
+                                            <option value="@a" selected>@a</option>
+                                        }
+                                        else
+                                        {
+                                            <option value="@a">@a</option>
+                                        }
+                                    }
+                                </optgroup>
+                            }
+                        }
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label text-info fw-bold small mb-1">Record ID</label>
+                    <input type="number" name="recordIdFilter" class="form-control px-2" value="@ViewBag.RecordIdFilter" min="1" />
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label text-info fw-bold small mb-1">Start Date</label>
+                    <input type="date" name="startDateFilter" class="form-control px-2" value="@ViewBag.StartDateFilter" />
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label text-info fw-bold small mb-1">End Date</label>
+                    <input type="date" name="endDateFilter" class="form-control px-2" value="@ViewBag.EndDateFilter" />
+                </div>
+                <!-- Butonlar -->
+                <div class="col-md-auto ms-auto text-end d-flex align-items-end gap-2">
+                    @if(!string.IsNullOrEmpty((string)ViewBag.UserFilter) || !string.IsNullOrEmpty((string)ViewBag.ActionTypeFilter) || !string.IsNullOrEmpty((string)ViewBag.StartDateFilter) || !string.IsNullOrEmpty((string)ViewBag.EndDateFilter) || ViewBag.RecordIdFilter != null) {
+                        <a asp-action="Index" class="btn btn-danger fw-bold px-4" title="Clear Filter"><i class="bi bi-x-circle"></i> Clear All Filters</a>
+                    }
+                    <button type="submit" class="btn btn-info text-dark fw-bold px-4"><i class="bi bi-funnel-fill"></i> Apply Filter</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    @if (ViewBag.TotalPages > 1)
+    {
+        int currentPage = ViewBag.CurrentPage;
+        int totalPages = ViewBag.TotalPages;
+        <div class="d-flex justify-content-between align-items-center bg-dark bg-opacity-25 p-2 rounded-top-4 border border-info border-opacity-25 shadow-sm mb-3" style="background-color: rgba(13, 202, 240, 0.05);">
+            <div class="text-info fw-bold small ms-3">
+                Page @currentPage / @totalPages
+            </div>
+            
+            <form asp-action="Index" method="get" class="d-flex align-items-center me-1">
+                <input type="hidden" name="userFilter" value="@ViewBag.UserFilter" />
+                <input type="hidden" name="actionTypeFilter" value="@ViewBag.ActionTypeFilter" />
+                <input type="hidden" name="startDateFilter" value="@ViewBag.StartDateFilter" />
+                <input type="hidden" name="endDateFilter" value="@ViewBag.EndDateFilter" />
+                <input type="hidden" name="recordIdFilter" value="@ViewBag.RecordIdFilter" />
+                @if(currentPage > 1)
+                {
+                    <a asp-action="Index" asp-route-page="@(currentPage - 1)" asp-route-userFilter="@ViewBag.UserFilter" asp-route-actionTypeFilter="@ViewBag.ActionTypeFilter" asp-route-startDateFilter="@ViewBag.StartDateFilter" asp-route-endDateFilter="@ViewBag.EndDateFilter" asp-route-recordIdFilter="@ViewBag.RecordIdFilter" class="btn btn-sm btn-info text-dark rounded-0 px-3 fw-bold" title="Previous Page">
+                        <i class="bi bi-chevron-left"></i>
+                    </a>
+                }
+                else
+                {
+                    <button type="button" class="btn btn-sm btn-secondary opacity-50 rounded-0 px-3" disabled>
+                        <i class="bi bi-chevron-left"></i>
+                    </button>
+                }
+
+                <input type="number" name="page" class="form-control form-control-sm text-center border-info border-start-0 border-end-0 rounded-0 shadow-none fw-bold" 
+                       style="width: 60px; background-color: #0b343d; color: white;" 
+                       value="@currentPage" min="1" max="@totalPages" title="Type page number and press Enter" />
+                <button type="submit" class="d-none">Go</button>
+
+                @if(currentPage < totalPages)
+                {
+                    <a asp-action="Index" asp-route-page="@(currentPage + 1)" asp-route-userFilter="@ViewBag.UserFilter" asp-route-actionTypeFilter="@ViewBag.ActionTypeFilter" asp-route-startDateFilter="@ViewBag.StartDateFilter" asp-route-endDateFilter="@ViewBag.EndDateFilter" asp-route-recordIdFilter="@ViewBag.RecordIdFilter" class="btn btn-sm btn-info text-dark rounded-0 px-3 fw-bold" title="Next Page">
+                        <i class="bi bi-chevron-right"></i>
+                    </a>
+                }
+                else
+                {
+                    <button type="button" class="btn btn-sm btn-secondary opacity-50 rounded-0 px-3" disabled>
+                        <i class="bi bi-chevron-right"></i>
+                    </button>
+                }
+            </form>
+        </div>
+    }
 
     <div class="card shadow-lg border-info border-opacity-25 rounded-4 overflow-hidden" style="background-color: #0b343d;">
         <div class="card-body p-0">
@@ -15,11 +136,11 @@
                 <table class="table table-dark table-hover align-middle mb-0" style="--bs-table-bg: transparent; --bs-table-hover-bg: rgba(255,255,255,0.05); --bs-border-color: rgba(13, 202, 240, 0.4);">
                     <thead class="table-dark" style="background-color: rgba(13, 202, 240, 0.1);">
                         <tr>
-                            <th class="py-3 px-4 text-info fw-bold border-bottom border-info border-opacity-25">Date / Time</th>
-                            <th class="py-3 px-4 text-info fw-bold border-bottom border-info border-opacity-25">User</th>
-                            <th class="py-3 px-4 text-info fw-bold border-bottom border-info border-opacity-25">Role</th>
-                            <th class="py-3 px-4 text-info fw-bold border-bottom border-info border-opacity-25">Action Type</th>
-                            <th class="py-3 px-4 text-info fw-bold border-bottom border-info border-opacity-25">Record ID</th>
+                            <th class="py-3 px-4 text-info fw-bold border-bottom border-info border-opacity-25 text-nowrap">Date / Time</th>
+                            <th class="py-3 px-4 text-info fw-bold border-bottom border-info border-opacity-25 text-nowrap">User</th>
+                            <th class="py-3 px-4 text-info fw-bold border-bottom border-info border-opacity-25 text-nowrap">Role</th>
+                            <th class="py-3 px-4 text-info fw-bold border-bottom border-info border-opacity-25 text-nowrap">Action Type</th>
+                            <th class="py-3 px-4 text-info fw-bold border-bottom border-info border-opacity-25 text-nowrap">Record ID</th>
                             <th class="py-3 px-4 text-info fw-bold border-bottom border-info border-opacity-25">Description</th>
                         </tr>
                     </thead>
@@ -36,14 +157,14 @@
                         @foreach (var log in Model)
                         {
                             <tr class="border-bottom border-secondary border-opacity-25">
-                                <td class="px-4 text-white-50 small">@log.Timestamp.ToString("dd.MM.yyyy HH:mm:ss")</td>
-                                <td class="px-4 fw-bold text-light">
-                                    <i class="bi bi-person-circle text-info me-2"></i>@(log.AppUser?.FirstName) @(log.AppUser?.LastName)
+                                <td class="px-4 text-white-50 small text-nowrap">@log.Timestamp.ToString("dd.MM.yyyy HH:mm:ss")</td>
+                                <td class="px-4 fw-bold text-light text-nowrap">
+                                    <i class="bi bi-person-circle text-info me-1"></i> @(log.AppUser?.FirstName) @(log.AppUser?.LastName)
                                 </td>
-                                <td class="px-4 text-white-50">
+                                <td class="px-4 text-white-50 text-nowrap">
                                     <i class="bi bi-shield-check me-1"></i> @(log.AppUser?.Role ?? "User")
                                 </td>
-                                <td class="px-4">
+                                <td class="px-4 text-nowrap">
                                     @if(log.ActionType == "View" || log.ActionType == "Details View") 
                                     { 
                                         <span class="badge bg-info text-dark rounded-pill px-3 py-2 shadow-sm"><i class="bi bi-search me-1"></i> Details View</span> 
@@ -70,7 +191,7 @@
                                     }
                                     else if(log.ActionType == "Add Note")
                                     {
-                                        <span class="badge rounded-pill px-3 py-2 shadow-sm" style="background-color: #20c997; color: white;"><i class="bi bi-journal-text me-1"></i> Add Note</span> 
+                                        <span class="badge bg-success rounded-pill px-3 py-2 shadow-sm"><i class="bi bi-journal-text me-1"></i> Add Note</span> 
                                     }
                                     else if(log.ActionType == "Edit Note")
                                     {
@@ -83,6 +204,30 @@
                                     else if(log.ActionType == "Delete Termin")
                                     {
                                         <span class="badge bg-danger rounded-pill px-3 py-2 shadow-sm"><i class="bi bi-calendar-x me-1"></i> Delete Termin</span> 
+                                    }
+                                    else if(log.ActionType == "Add Salesman Truck")
+                                    {
+                                        <span class="badge bg-success rounded-pill px-3 py-2 shadow-sm"><i class="bi bi-truck me-1"></i> Add Truck</span> 
+                                    }
+                                    else if(log.ActionType == "Edit Salesman Truck")
+                                    {
+                                        <span class="badge bg-warning text-dark rounded-pill px-3 py-2 shadow-sm"><i class="bi bi-truck me-1"></i> Edit Truck</span> 
+                                    }
+                                    else if(log.ActionType == "Delete Salesman Truck")
+                                    {
+                                        <span class="badge bg-danger rounded-pill px-3 py-2 shadow-sm"><i class="bi bi-truck me-1"></i> Delete Truck</span> 
+                                    }
+                                    else if(log.ActionType == "Add Reminder")
+                                    {
+                                        <span class="badge bg-success rounded-pill px-3 py-2 shadow-sm"><i class="bi bi-bell me-1"></i> Add Reminder</span> 
+                                    }
+                                    else if(log.ActionType == "Edit Reminder")
+                                    {
+                                        <span class="badge bg-warning text-dark rounded-pill px-3 py-2 shadow-sm"><i class="bi bi-bell me-1"></i> Edit Reminder</span> 
+                                    }
+                                    else if(log.ActionType == "Delete Reminder")
+                                    {
+                                        <span class="badge bg-danger rounded-pill px-3 py-2 shadow-sm"><i class="bi bi-bell me-1"></i> Delete Reminder</span> 
                                     }
                                     else if(log.ActionType == "Add Termin")
                                     {
@@ -105,7 +250,7 @@
                                         <span class="badge bg-info text-dark rounded-pill px-3 py-2 shadow-sm"><i class="bi bi-activity me-1"></i> @log.ActionType</span> 
                                     }
                                 </td>
-                                <td class="px-4 fw-bold">
+                                <td class="px-4 fw-bold text-nowrap">
                                     @if(log.EntityName == "Customer" && !string.IsNullOrEmpty(log.EntityId))
                                     {
                                         <a asp-controller="Customer" asp-action="Details" asp-route-id="@log.EntityId" class="text-warning text-decoration-none" target="_blank" title="View Customer Details">
@@ -130,3 +275,83 @@
         </div>
     </div>
 </div>
+
+@section Scripts {
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const style = document.createElement('style');
+            style.innerHTML = `
+                .ts-control {
+                    background-color: #0b343d !important;
+                    border: 1px solid rgba(13, 202, 240, 0.25) !important;
+                    color: white !important;
+                    border-radius: 0.375rem !important;
+                    padding: 8px 12px !important;
+                }
+                .ts-dropdown {
+                    background-color: #0b343d !important;
+                    border: 1px solid rgba(13, 202, 240, 0.25) !important;
+                    border-radius: 0.375rem !important;
+                    box-shadow: 0 4px 12px rgba(0,0,0,0.5) !important;
+                }
+                .ts-dropdown .optgroup-header {
+                    background-color: #082930 !important;
+                    color: #0dcaf0 !important;
+                    font-weight: bold;
+                    padding: 6px 12px !important;
+                    font-size: 0.85em;
+                    text-transform: uppercase;
+                    letter-spacing: 0.5px;
+                }
+                .ts-dropdown .option {
+                    padding: 8px 12px !important;
+                    color: rgba(255, 255, 255, 0.8) !important;
+                    transition: all 0.2s ease;
+                }
+                .ts-dropdown .option:hover, .ts-dropdown .active {
+                    background-color: rgba(13, 202, 240, 0.15) !important;
+                    color: #0dcaf0 !important;
+                }
+                .ts-control input {
+                    color: white !important;
+                }
+                .ts-wrapper.has-items .ts-control input::placeholder {
+                    color: transparent !important;
+                    opacity: 0 !important;
+                }
+            `;
+            document.head.appendChild(style);
+
+            new TomSelect('#userFilter', {
+                create: false,
+                maxOptions: 1000,
+                sortField: { field: "text", direction: "asc" }
+            });
+
+            new TomSelect('#actionTypeFilter', {
+                create: false,
+                maxOptions: 100,
+                sortField: { field: "text", direction: "asc" }
+            });
+
+            // Tarih Doğrulaması (Client-side)
+            const filterForm = document.getElementById('filterForm');
+            if (filterForm) {
+                filterForm.addEventListener('submit', function (e) {
+                    const startInput = document.querySelector('input[name="startDateFilter"]').value;
+                    const endInput = document.querySelector('input[name="endDateFilter"]').value;
+
+                    if (startInput && endInput) {
+                        const startDate = new Date(startInput);
+                        const endDate = new Date(endInput);
+
+                        if (startDate > endDate) {
+                            e.preventDefault(); // Formun gönderilmesini durdur
+                            alert("Start Date cannot be after the End Date!");
+                        }
+                    }
+                });
+            }
+        });
+    </script>
+}

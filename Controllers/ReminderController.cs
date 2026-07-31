@@ -15,11 +15,13 @@ namespace CRMProject.Controllers
     {
         private readonly IRepository<Reminder> _reminderRepository;
         private readonly IRepository<Customer> _customerRepository;
+        private readonly IRepository<UserActivityLog> _activityLogRepository;
 
-        public ReminderController(IRepository<Reminder> reminderRepository, IRepository<Customer> customerRepository)
+        public ReminderController(IRepository<Reminder> reminderRepository, IRepository<Customer> customerRepository, IRepository<UserActivityLog> activityLogRepository)
         {
             _reminderRepository = reminderRepository;
             _customerRepository = customerRepository;
+            _activityLogRepository = activityLogRepository;
         }
 
         [HttpGet]
@@ -138,6 +140,24 @@ namespace CRMProject.Controllers
             {
                 await _reminderRepository.AddAsync(model);
                 await _reminderRepository.SaveAsync();
+
+                if (userId != null)
+                {
+                    var logCustomer = await _customerRepository.GetFirstOrDefaultAsync(c => c.Id == model.CustomerId);
+                    string customerName = logCustomer != null ? $"{logCustomer.FirstName} {logCustomer.LastName}" : "Unknown Customer";
+                    
+                    var log = new UserActivityLog
+                    {
+                        AppUserId = userId,
+                        ActionType = "Add Reminder",
+                        EntityName = "Customer",
+                        EntityId = model.CustomerId.ToString(),
+                        Description = $"New Reminder Created (ID: {model.Id})\nCustomer: {customerName} (ID: {model.CustomerId})\nDate: {model.CallDate:dd.MM.yyyy} {model.CallTime:hh\\:mm}\nStatus: {model.Status}\nNote: {model.Note}"
+                    };
+                    await _activityLogRepository.AddAsync(log);
+                    await _activityLogRepository.SaveAsync();
+                }
+
                 if (!string.IsNullOrEmpty(returnUrl)) return Redirect(returnUrl);
                 return RedirectToAction("Details", "Customer", new { id = model.CustomerId });
             }
@@ -193,13 +213,48 @@ namespace CRMProject.Controllers
                 return RedirectToAction("Details", "Customer", new { id = reminder.CustomerId });
             }
 
-            reminder.CallDate = model.CallDate;
-            reminder.CallTime = model.CallTime;
-            reminder.Note = model.Note;
-            reminder.Status = model.Status;
-            reminder.UpdatedAt = DateTime.Now;
+            var changes = new System.Collections.Generic.List<string>();
 
-            await _reminderRepository.SaveAsync();
+            if (reminder.CallDate != model.CallDate)
+            {
+                changes.Add($"Date: '{reminder.CallDate:dd.MM.yyyy}' -> '{model.CallDate:dd.MM.yyyy}'");
+                reminder.CallDate = model.CallDate;
+            }
+            if (reminder.CallTime != model.CallTime)
+            {
+                changes.Add($"Time: '{reminder.CallTime:hh\\:mm}' -> '{model.CallTime:hh\\:mm}'");
+                reminder.CallTime = model.CallTime;
+            }
+            if (reminder.Note != model.Note)
+            {
+                changes.Add($"Note: '{reminder.Note ?? "null"}' -> '{model.Note ?? "null"}'");
+                reminder.Note = model.Note;
+            }
+            if (reminder.Status != model.Status)
+            {
+                changes.Add($"Status: '{reminder.Status ?? "null"}' -> '{model.Status ?? "null"}'");
+                reminder.Status = model.Status;
+            }
+
+            if (changes.Any())
+            {
+                reminder.UpdatedAt = DateTime.Now;
+                await _reminderRepository.SaveAsync();
+
+                var logCustomer = await _customerRepository.GetFirstOrDefaultAsync(c => c.Id == reminder.CustomerId);
+                string customerName = logCustomer != null ? $"{logCustomer.FirstName} {logCustomer.LastName}" : "Unknown Customer";
+
+                var log = new UserActivityLog
+                {
+                    AppUserId = userId,
+                    ActionType = "Edit Reminder",
+                    EntityName = "Customer",
+                    EntityId = reminder.CustomerId.ToString(),
+                    Description = $"Reminder Edited (ID: {reminder.Id})\nCustomer: {customerName} (ID: {reminder.CustomerId})\nChanges:\n" + string.Join("\n", changes)
+                };
+                await _activityLogRepository.AddAsync(log);
+                await _activityLogRepository.SaveAsync();
+            }
 
             if (!string.IsNullOrEmpty(returnUrl)) return Redirect(returnUrl);
             return RedirectToAction("Details", "Customer", new { id = reminder.CustomerId });
@@ -218,6 +273,20 @@ namespace CRMProject.Controllers
             {
                 _reminderRepository.Remove(reminder);
                 await _reminderRepository.SaveAsync();
+
+                var logCustomer = await _customerRepository.GetFirstOrDefaultAsync(c => c.Id == customerId);
+                string customerName = logCustomer != null ? $"{logCustomer.FirstName} {logCustomer.LastName}" : "Unknown Customer";
+
+                var log = new UserActivityLog
+                {
+                    AppUserId = userId,
+                    ActionType = "Delete Reminder",
+                    EntityName = "Customer",
+                    EntityId = customerId.ToString(),
+                    Description = $"Reminder Deleted (ID: {reminder.Id})\nCustomer: {customerName} (ID: {customerId})\nDate: {reminder.CallDate:dd.MM.yyyy} {reminder.CallTime:hh\\:mm}\nStatus: {reminder.Status}"
+                };
+                await _activityLogRepository.AddAsync(log);
+                await _activityLogRepository.SaveAsync();
             }
 
             if (!string.IsNullOrEmpty(returnUrl)) return Redirect(returnUrl);

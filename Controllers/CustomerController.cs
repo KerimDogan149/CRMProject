@@ -119,8 +119,9 @@ namespace CRMProject.Controllers
             if (duplicateFilter == "OnlyDuplicates")
             {
                 var allPhones = allCustomers
-                    .SelectMany(c => new[] { c.HomePhone, c.CellPhone, c.Phone2, c.Phone3, c.Phone4 })
-                    .Where(p => !string.IsNullOrWhiteSpace(p))
+                    .SelectMany(c => new[] { c.HomePhone, c.CellPhone, c.Phone2, c.Phone3, c.Phone4 }
+                        .Where(p => !string.IsNullOrWhiteSpace(p))
+                        .Distinct())
                     .GroupBy(p => p)
                     .Where(g => g.Count() > 1)
                     .Select(g => g.Key)
@@ -209,19 +210,19 @@ namespace CRMProject.Controllers
             }
 
             var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-            if (!string.IsNullOrEmpty(userId))
-            {
-                var log = new UserActivityLog
-                {
-                    AppUserId = userId,
-                    ActionType = "Details View",
-                    EntityName = "Customer",
-                    EntityId = id.ToString(),
-                    Description = $"Viewed customer details. (Customer ID: {id})"
-                };
-                await _activityLogRepository.AddAsync(log);
-                await _activityLogRepository.SaveAsync();
-            }
+            // if (!string.IsNullOrEmpty(userId))
+            // {
+            //     var log = new UserActivityLog
+            //     {
+            //         AppUserId = userId,
+            //         ActionType = "Details View",
+            //         EntityName = "Customer",
+            //         EntityId = id.ToString(),
+            //         Description = $"Viewed customer details. (Customer ID: {id})"
+            //     };
+            //     await _activityLogRepository.AddAsync(log);
+            //     await _activityLogRepository.SaveAsync();
+            // }
 
             int? prevId = null;
             int? nextId = null;

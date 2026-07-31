@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using CRMProject.Repositories;
 using CRMProject.Models;
 using System.Threading.Tasks;
+using System.Security.Claims;
 
 namespace CRMProject.Controllers
 {
@@ -10,10 +11,12 @@ namespace CRMProject.Controllers
     public class SalesmanTruckController : Controller
     {
         private readonly IRepository<SalesmanTruck> _repository;
+        private readonly IRepository<UserActivityLog> _activityLogRepository;
 
-        public SalesmanTruckController(IRepository<SalesmanTruck> repository)
+        public SalesmanTruckController(IRepository<SalesmanTruck> repository, IRepository<UserActivityLog> activityLogRepository)
         {
             _repository = repository;
+            _activityLogRepository = activityLogRepository;
         }
 
         public async Task<IActionResult> Index(int page = 1)
@@ -43,6 +46,22 @@ namespace CRMProject.Controllers
             {
                 await _repository.AddAsync(model);
                 await _repository.SaveAsync();
+
+                var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+                if (userId != null)
+                {
+                    var log = new UserActivityLog
+                    {
+                        AppUserId = userId,
+                        ActionType = "Add Salesman Truck",
+                        EntityName = "SalesmanTruck",
+                        EntityId = model.Id.ToString(),
+                        Description = $"New Salesman Truck Created: (ID: {model.Id}) {model.FirstName} {model.LastName}"
+                    };
+                    await _activityLogRepository.AddAsync(log);
+                    await _activityLogRepository.SaveAsync();
+                }
+
                 return RedirectToAction(nameof(Index));
             }
             return View(model);
@@ -60,8 +79,44 @@ namespace CRMProject.Controllers
         {
             if (ModelState.IsValid)
             {
-                _repository.Update(model);
-                await _repository.SaveAsync();
+                var existingTruck = await _repository.GetFirstOrDefaultAsync(x => x.Id == model.Id);
+                if (existingTruck == null) return NotFound();
+
+                var changes = new System.Collections.Generic.List<string>();
+
+                if (existingTruck.FirstName != model.FirstName)
+                {
+                    changes.Add($"First Name: '{existingTruck.FirstName}' -> '{model.FirstName}'");
+                    existingTruck.FirstName = model.FirstName;
+                }
+                
+                if (existingTruck.LastName != model.LastName)
+                {
+                    changes.Add($"Last Name: '{existingTruck.LastName}' -> '{model.LastName}'");
+                    existingTruck.LastName = model.LastName;
+                }
+
+                if (changes.Any())
+                {
+                    _repository.Update(existingTruck);
+                    await _repository.SaveAsync();
+
+                    var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+                    if (userId != null)
+                    {
+                        var log = new UserActivityLog
+                        {
+                            AppUserId = userId,
+                            ActionType = "Edit Salesman Truck",
+                            EntityName = "SalesmanTruck",
+                            EntityId = existingTruck.Id.ToString(),
+                            Description = $"Salesman Truck Edited (ID: {existingTruck.Id})\nChanges:\n" + string.Join("\n", changes)
+                        };
+                        await _activityLogRepository.AddAsync(log);
+                        await _activityLogRepository.SaveAsync();
+                    }
+                }
+                
                 return RedirectToAction(nameof(Index));
             }
             return View(model);
@@ -73,8 +128,30 @@ namespace CRMProject.Controllers
             var model = await _repository.GetFirstOrDefaultAsync(x => x.Id == id);
             if (model != null)
             {
-                _repository.Remove(model);
-                await _repository.SaveAsync();
+                try
+                {
+                    _repository.Remove(model);
+                    await _repository.SaveAsync();
+
+                    var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+                    if (userId != null)
+                    {
+                        var log = new UserActivityLog
+                        {
+                            AppUserId = userId,
+                            ActionType = "Delete Salesman Truck",
+                            EntityName = "SalesmanTruck",
+                            EntityId = model.Id.ToString(),
+                            Description = $"Salesman Truck Deleted (ID: {model.Id})\nName: {model.FirstName} {model.LastName}"
+                        };
+                        await _activityLogRepository.AddAsync(log);
+                        await _activityLogRepository.SaveAsync();
+                    }
+                }
+                catch (Microsoft.EntityFrameworkCore.DbUpdateException)
+                {
+                    TempData["ErrorMessage"] = "This Salesman/Truck cannot be deleted because it is currently assigned to one or more Termins.";
+                }
             }
             return RedirectToAction(nameof(Index));
         }

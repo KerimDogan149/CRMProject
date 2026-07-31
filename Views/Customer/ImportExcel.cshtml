@@ -28,7 +28,7 @@
                 <li>Column 17: TR Visit Date <span class="text-warning fw-bold">(HÜCRE TARİH OLARAK AYARLANMALI !!)</span></li>
             </ul>
 
-            <form asp-action="ImportExcel" method="post" enctype="multipart/form-data">
+            <form asp-action="ImportExcel" method="post" enctype="multipart/form-data" onsubmit="showLoading()">
                 <div asp-validation-summary="ModelOnly" class="text-danger mb-3 fw-bold"></div>
                 
                 <div class="mb-5 p-3 rounded-3" style="background-color: rgba(0,0,0,0.15);">
@@ -47,6 +47,19 @@
 
 @section Scripts {
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+        function showLoading() {
+            Swal.fire({
+                title: 'Veriler İçeri Aktarılıyor...',
+                html: 'Excel dosyanız okunuyor ve kaydediliyor. Lütfen bekleyin.',
+                allowOutsideClick: false,
+                showConfirmButton: false,
+                didOpen: () => {
+                    Swal.showLoading();
+                }
+            });
+        }
+    </script>
     @if (ViewBag.ErrorMessage != null)
     {
         <script>
