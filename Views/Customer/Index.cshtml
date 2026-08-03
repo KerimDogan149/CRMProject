@@ -211,9 +211,11 @@
             <input type="hidden" name="trVisitStart" value="@ViewBag.TrVisitStart" />
             <input type="hidden" name="trVisitEnd" value="@ViewBag.TrVisitEnd" />
             <input type="hidden" name="duplicateFilter" value="@ViewBag.DuplicateFilter" />
+            <input type="hidden" name="levelFilter" value="@ViewBag.LevelFilter" />
+            <input type="hidden" name="passedByFilter" value="@ViewBag.PassedByFilter" />
             @if(currentPage > 1)
             {
-                <a asp-action="Index" asp-route-page="@(currentPage - 1)" asp-route-idFilter="@ViewBag.IdFilter" asp-route-stateFilter="@ViewBag.StateFilter" asp-route-zipGroupFilter="@ViewBag.ZipGroupFilter" asp-route-zipCodeFilter="@ViewBag.ZipCodeFilter" asp-route-phoneFilter="@ViewBag.PhoneFilter" asp-route-snoozeFilter="@ViewBag.SnoozeFilter" asp-route-sortBy="@ViewBag.SortBy" asp-route-trVisitStart="@ViewBag.TrVisitStart" asp-route-trVisitEnd="@ViewBag.TrVisitEnd" asp-route-duplicateFilter="@ViewBag.DuplicateFilter" class="btn btn-sm btn-info text-dark rounded-0 px-3 fw-bold" title="Previous Page">
+                <a asp-action="Index" asp-route-page="@(currentPage - 1)" asp-route-idFilter="@ViewBag.IdFilter" asp-route-stateFilter="@ViewBag.StateFilter" asp-route-zipGroupFilter="@ViewBag.ZipGroupFilter" asp-route-zipCodeFilter="@ViewBag.ZipCodeFilter" asp-route-phoneFilter="@ViewBag.PhoneFilter" asp-route-snoozeFilter="@ViewBag.SnoozeFilter" asp-route-sortBy="@ViewBag.SortBy" asp-route-trVisitStart="@ViewBag.TrVisitStart" asp-route-trVisitEnd="@ViewBag.TrVisitEnd" asp-route-duplicateFilter="@ViewBag.DuplicateFilter" asp-route-levelFilter="@ViewBag.LevelFilter" asp-route-passedByFilter="@ViewBag.PassedByFilter" class="btn btn-sm btn-info text-dark rounded-0 px-3 fw-bold" title="Previous Page">
                     <i class="bi bi-chevron-left"></i>
                 </a>
             }
@@ -231,7 +233,7 @@
 
             @if(currentPage < totalPages)
             {
-                <a asp-action="Index" asp-route-page="@(currentPage + 1)" asp-route-idFilter="@ViewBag.IdFilter" asp-route-stateFilter="@ViewBag.StateFilter" asp-route-zipGroupFilter="@ViewBag.ZipGroupFilter" asp-route-zipCodeFilter="@ViewBag.ZipCodeFilter" asp-route-phoneFilter="@ViewBag.PhoneFilter" asp-route-snoozeFilter="@ViewBag.SnoozeFilter" asp-route-sortBy="@ViewBag.SortBy" asp-route-trVisitStart="@ViewBag.TrVisitStart" asp-route-trVisitEnd="@ViewBag.TrVisitEnd" asp-route-duplicateFilter="@ViewBag.DuplicateFilter" class="btn btn-sm btn-info text-dark rounded-0 px-3 fw-bold" title="Next Page">
+                <a asp-action="Index" asp-route-page="@(currentPage + 1)" asp-route-idFilter="@ViewBag.IdFilter" asp-route-stateFilter="@ViewBag.StateFilter" asp-route-zipGroupFilter="@ViewBag.ZipGroupFilter" asp-route-zipCodeFilter="@ViewBag.ZipCodeFilter" asp-route-phoneFilter="@ViewBag.PhoneFilter" asp-route-snoozeFilter="@ViewBag.SnoozeFilter" asp-route-sortBy="@ViewBag.SortBy" asp-route-trVisitStart="@ViewBag.TrVisitStart" asp-route-trVisitEnd="@ViewBag.TrVisitEnd" asp-route-duplicateFilter="@ViewBag.DuplicateFilter" asp-route-levelFilter="@ViewBag.LevelFilter" asp-route-passedByFilter="@ViewBag.PassedByFilter" class="btn btn-sm btn-info text-dark rounded-0 px-3 fw-bold" title="Next Page">
                     <i class="bi bi-chevron-right"></i>
                 </a>
             }

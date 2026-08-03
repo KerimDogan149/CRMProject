@@ -9,13 +9,20 @@
             <h2 class="text-white mb-0"><i class="bi bi-person-lines-fill text-warning me-2"></i>Edit Customer</h2>
             <small class="text-info">Update existing customer details.</small>
         </div>
-        <a asp-action="Details" asp-route-id="@Model?.Id" class="btn btn-info text-dark shadow-sm fw-bold"><i class="bi bi-arrow-left me-2"></i>Back to Details</a>
+        <div class="mt-4">
+        @if(!string.IsNullOrEmpty((string)ViewBag.ReturnUrl)) {
+            <a href="@ViewBag.ReturnUrl" class="btn btn-info text-dark shadow-sm fw-bold"><i class="bi bi-arrow-left me-2"></i>Back to Details</a>
+        } else {
+            <a asp-action="Details" asp-route-id="@Model?.Id" class="btn btn-info text-dark shadow-sm fw-bold"><i class="bi bi-arrow-left me-2"></i>Back to Details</a>
+        }
+    </div>
     </div>
 
     <div class="card shadow">
         <div class="card-body bg-transparent">
             <form asp-action="Edit" method="post">
                 <input type="hidden" asp-for="Id" />
+                <input type="hidden" name="returnUrl" value="@ViewBag.ReturnUrl" />
                 <div asp-validation-summary="All" class="text-danger mb-3 fw-bold"></div>
                 <div class="row">
                     <div class="col-md-6 mb-3">

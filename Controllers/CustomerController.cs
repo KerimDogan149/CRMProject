@@ -460,7 +460,7 @@ namespace CRMProject.Controllers
         }
 
         [HttpGet]
-        public async Task<IActionResult> Edit(int id)
+        public async Task<IActionResult> Edit(int id, string returnUrl = null)
         {
             var customer = await _customerRepository.GetFirstOrDefaultAsync(c => c.Id == id);
             if (customer == null)
@@ -475,11 +475,12 @@ namespace CRMProject.Controllers
                             .OrderBy(p => p)
                             .ToListAsync();
                             
+            ViewBag.ReturnUrl = returnUrl;
             return View(customer);
         }
 
         [HttpPost]
-        public async Task<IActionResult> Edit(int id, Customer customer, bool IsNewPassedBy = false)
+        public async Task<IActionResult> Edit(int id, Customer customer, bool IsNewPassedBy = false, string returnUrl = null)
         {
             if (id != customer.Id)
             {
@@ -552,6 +553,10 @@ namespace CRMProject.Controllers
                 await _activityLogRepository.SaveAsync();
                 
                 TempData["SuccessMessage"] = "Customer updated successfully.";
+                if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
+                {
+                    return Redirect(returnUrl);
+                }
                 return RedirectToAction(nameof(Details), new { id = customer.Id });
             }
 
