@@ -167,7 +167,7 @@ namespace CRMProject.Controllers
             var selectedStatesList = new List<string>();
             if (stateFilter != null && stateFilter.Any())
             {
-                selectedStatesList = stateFilter.SelectMany(s => s.Split(',')).Select(s => s.Trim()).Where(s => !string.IsNullOrEmpty(s)).ToList();
+                selectedStatesList = stateFilter.Where(s => !string.IsNullOrEmpty(s)).SelectMany(s => s.Split(',')).Select(s => s.Trim()).Where(s => !string.IsNullOrEmpty(s)).ToList();
             }
             ViewBag.StateFilter = string.Join(",", selectedStatesList);
             
@@ -265,7 +265,7 @@ namespace CRMProject.Controllers
             var selectedStatesList = new List<string>();
             if (stateFilter != null && stateFilter.Any())
             {
-                selectedStatesList = stateFilter.SelectMany(s => s.Split(',')).Select(s => s.Trim()).Where(s => !string.IsNullOrEmpty(s)).ToList();
+                selectedStatesList = stateFilter.Where(s => !string.IsNullOrEmpty(s)).SelectMany(s => s.Split(',')).Select(s => s.Trim()).Where(s => !string.IsNullOrEmpty(s)).ToList();
             }
 
             if (source == "reminders" && activeReminderId.HasValue)
@@ -685,8 +685,8 @@ namespace CRMProject.Controllers
             ViewBag.LevelFilter = levelFilter;
             ViewBag.ZipGroupFilter = zipGroupFilter;
             ViewBag.ZipCodeFilter = zipCodeFilter;
-            ViewBag.TrVisitStart = trVisitStart;
-            ViewBag.TrVisitEnd = trVisitEnd;
+            ViewBag.TrVisitStart = trVisitStart?.ToString("yyyy-MM-dd");
+            ViewBag.TrVisitEnd = trVisitEnd?.ToString("yyyy-MM-dd");
             ViewBag.IdFilter = idFilter;
             ViewBag.PhoneFilter = phoneFilter;
             ViewBag.SnoozeFilter = snoozeFilter;
@@ -704,7 +704,7 @@ namespace CRMProject.Controllers
             var selectedStatesList = new List<string>();
             if (stateFilter != null && stateFilter.Any())
             {
-                selectedStatesList = stateFilter.SelectMany(s => s.Split(',')).Select(s => s.Trim()).Where(s => !string.IsNullOrEmpty(s)).ToList();
+                selectedStatesList = stateFilter.Where(s => !string.IsNullOrEmpty(s)).SelectMany(s => s.Split(',')).Select(s => s.Trim()).Where(s => !string.IsNullOrEmpty(s)).ToList();
             }
 
             var filterResult = ApplyCustomerFilters(selectedStatesList, levelFilter, zipGroupFilter, zipCodeFilter, trVisitStart, trVisitEnd, idFilter, phoneFilter, snoozeFilter, passedByFilter, sortBy, duplicateFilter);
