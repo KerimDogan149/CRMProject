@@ -232,7 +232,7 @@ namespace CRMProject.Controllers
             return View(pagedCustomers);
         }
 
-        public async Task<IActionResult> Details(int id, string source = "", int? activeReminderId = null, DateTime? remStartDate = null, DateTime? remEndDate = null, bool remMyRemindersOnly = false, bool remShowCompleted = false, [FromQuery] List<string> stateFilter = null, string levelFilter = "", string zipGroupFilter = "", string zipCodeFilter = "", DateTime? trVisitStart = null, DateTime? trVisitEnd = null, int? idFilter = null, string phoneFilter = "", string snoozeFilter = "All", string passedByFilter = "", string sortBy = "Default", string duplicateFilter = "All")
+        public async Task<IActionResult> Details(int id, string source = "", int? activeReminderId = null, DateTime? remStartDate = null, DateTime? remEndDate = null, bool remMyRemindersOnly = false, bool remShowCompleted = false, [FromQuery] List<string> stateFilter = null, string levelFilter = "", string zipGroupFilter = "", string zipCodeFilter = "", DateTime? trVisitStart = null, DateTime? trVisitEnd = null, int? idFilter = null, string phoneFilter = "", string snoozeFilter = "All", string passedByFilter = "", string sortBy = "Default", string duplicateFilter = "All", bool clearCache = false)
         {
             var customer = await _customerRepository.GetFirstOrDefaultAsync(c => c.Id == id, "Notes.AppUser,Reminders.AppUser,Termins.AppUser,Termins.SalesmanTruck");
             if (customer == null)
@@ -270,30 +270,43 @@ namespace CRMProject.Controllers
 
             if (source == "reminders" && activeReminderId.HasValue)
             {
-                var query = _reminderRepository.GetQueryable().AsQueryable();
+                string cacheKey = $"RemindersNav_{userId}_{remShowCompleted}_{remMyRemindersOnly}_{remStartDate?.Ticks}_{remEndDate?.Ticks}";
+                
+                if (clearCache)
+                {
+                    _cache.Remove(cacheKey);
+                }
 
-                if (!remShowCompleted) query = query.Where(r => r.Status != "Completed");
-                if (remMyRemindersOnly) query = query.Where(r => r.AppUserId == userId);
-                if (remStartDate.HasValue) query = query.Where(r => r.CallDate >= remStartDate.Value.Date);
-                if (remEndDate.HasValue) query = query.Where(r => r.CallDate <= remEndDate.Value.Date);
+                if (!_cache.TryGetValue(cacheKey, out List<int[]> cachedReminders) || cachedReminders.FindIndex(r => r[0] == id) < 0)
+                {
+                    var query = _reminderRepository.GetQueryable().AsQueryable();
 
-                var remindersList = await query.ToListAsync();
-                var reminders = remindersList.OrderBy(r => r.CallDate).ThenBy(r => r.CallTime).ToList();
+                    if (!remShowCompleted) query = query.Where(r => r.Status != "Completed");
+                    if (remMyRemindersOnly) query = query.Where(r => r.AppUserId == userId);
+                    if (remStartDate.HasValue) query = query.Where(r => r.CallDate >= remStartDate.Value.Date);
+                    if (remEndDate.HasValue) query = query.Where(r => r.CallDate <= remEndDate.Value.Date);
 
-                var distinctReminders = reminders.GroupBy(r => r.CustomerId).Select(g => g.First()).ToList();
+                    var remindersList = await query.Select(r => new { r.Id, r.CustomerId, r.CallDate, r.CallTime }).ToListAsync();
+                    var reminders = remindersList.OrderBy(r => r.CallDate).ThenBy(r => r.CallTime).ToList();
 
-                var currentIndex = distinctReminders.FindIndex(r => r.CustomerId == id);
+                    cachedReminders = reminders.GroupBy(r => r.CustomerId).Select(g => new int[] { g.First().CustomerId, g.First().Id }).ToList();
+                    
+                    var cacheEntryOptions = new MemoryCacheEntryOptions().SetSlidingExpiration(TimeSpan.FromMinutes(20));
+                    _cache.Set(cacheKey, cachedReminders, cacheEntryOptions);
+                }
+
+                var currentIndex = cachedReminders.FindIndex(r => r[0] == id);
                 if (currentIndex >= 0)
                 {
                     if (currentIndex > 0)
                     {
-                        prevId = distinctReminders[currentIndex - 1].CustomerId;
-                        prevReminderId = distinctReminders[currentIndex - 1].Id;
+                        prevId = cachedReminders[currentIndex - 1][0];
+                        prevReminderId = cachedReminders[currentIndex - 1][1];
                     }
-                    if (currentIndex < distinctReminders.Count - 1)
+                    if (currentIndex < cachedReminders.Count - 1)
                     {
-                        nextId = distinctReminders[currentIndex + 1].CustomerId;
-                        nextReminderId = distinctReminders[currentIndex + 1].Id;
+                        nextId = cachedReminders[currentIndex + 1][0];
+                        nextReminderId = cachedReminders[currentIndex + 1][1];
                     }
                     computedPage = (currentIndex / pageSize) + 1;
                 }
@@ -727,7 +740,7 @@ namespace CRMProject.Controllers
                 var worksheet = workbook.Worksheets.Add("Customers");
 
                 string[] headers = {
-                    "Company", "First Name", "Last Name", "Type", "Address", "City",
+                    "Customer ID", "Company", "First Name", "Last Name", "Type", "Address", "City",
                     "State", "Zip Code", "Home Phone", "Cell Phone", "Phone 2", "Phone 3",
                     "Phone 4", "Directory", "PassedBy", "Purchase", "TR Visit Date"
                 };
@@ -743,27 +756,28 @@ namespace CRMProject.Controllers
 
                 foreach (var customer in customers)
                 {
-                    worksheet.Cell(row, 1).Value = C(customer.Company);
-                    worksheet.Cell(row, 2).Value = C(customer.FirstName);
-                    worksheet.Cell(row, 3).Value = C(customer.LastName);
-                    worksheet.Cell(row, 4).Value = C(customer.Type);
-                    worksheet.Cell(row, 5).Value = C(customer.Address);
-                    worksheet.Cell(row, 6).Value = C(customer.City);
-                    worksheet.Cell(row, 7).Value = C(customer.State);
-                    worksheet.Cell(row, 8).Value = C(customer.ZipCode);
-                    worksheet.Cell(row, 9).Value = C(customer.HomePhone);
-                    worksheet.Cell(row, 10).Value = C(customer.CellPhone);
-                    worksheet.Cell(row, 11).Value = C(customer.Phone2);
-                    worksheet.Cell(row, 12).Value = C(customer.Phone3);
-                    worksheet.Cell(row, 13).Value = C(customer.Phone4);
-                    worksheet.Cell(row, 14).Value = C(customer.Directory);
-                    worksheet.Cell(row, 15).Value = C(customer.PassedBy);
-                    worksheet.Cell(row, 16).Value = C(customer.Purchase);
+                    worksheet.Cell(row, 1).Value = customer.Id;
+                    worksheet.Cell(row, 2).Value = C(customer.Company);
+                    worksheet.Cell(row, 3).Value = C(customer.FirstName);
+                    worksheet.Cell(row, 4).Value = C(customer.LastName);
+                    worksheet.Cell(row, 5).Value = C(customer.Type);
+                    worksheet.Cell(row, 6).Value = C(customer.Address);
+                    worksheet.Cell(row, 7).Value = C(customer.City);
+                    worksheet.Cell(row, 8).Value = C(customer.State);
+                    worksheet.Cell(row, 9).Value = C(customer.ZipCode);
+                    worksheet.Cell(row, 10).Value = C(customer.HomePhone);
+                    worksheet.Cell(row, 11).Value = C(customer.CellPhone);
+                    worksheet.Cell(row, 12).Value = C(customer.Phone2);
+                    worksheet.Cell(row, 13).Value = C(customer.Phone3);
+                    worksheet.Cell(row, 14).Value = C(customer.Phone4);
+                    worksheet.Cell(row, 15).Value = C(customer.Directory);
+                    worksheet.Cell(row, 16).Value = C(customer.PassedBy);
+                    worksheet.Cell(row, 17).Value = C(customer.Purchase);
                     
                     if (customer.TrVisit.HasValue)
                     {
-                        worksheet.Cell(row, 17).Value = customer.TrVisit.Value;
-                        worksheet.Cell(row, 17).Style.DateFormat.Format = "dd/MM/yyyy";
+                        worksheet.Cell(row, 18).Value = customer.TrVisit.Value;
+                        worksheet.Cell(row, 18).Style.DateFormat.Format = "dd/MM/yyyy";
                     }
                     row++;
                 }
