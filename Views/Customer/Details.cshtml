@@ -4,7 +4,9 @@
     ViewData["Title"] = "Customer Profile";
     var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
     bool isAdmin = User.IsInRole("Admin");
-    var currentUrl = Context.Request.Path + Context.Request.QueryString;
+    var qs = System.Web.HttpUtility.ParseQueryString(Context.Request.QueryString.ToString());
+    qs.Remove("clearCache");
+    var currentUrl = Context.Request.Path + (qs.Count > 0 ? "?" + qs.ToString() : "");
 }
 
 <style>
