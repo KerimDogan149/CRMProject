@@ -103,7 +103,7 @@ namespace CRMProject.Controllers
                 query = query.Where(c => c.TrVisit <= trVisitEnd.Value);
 
             if (sortBy == "LeastViewed")
-                query = query.OrderBy(c => c.LastViewedAt != null).ThenBy(c => c.LastViewedAt);
+                query = query.OrderBy(c => c.LastViewedAt != null).ThenBy(c => c.LastViewedAt).ThenByDescending(c => c.Id);
             else
                 query = query.OrderByDescending(c => c.Id);
 
