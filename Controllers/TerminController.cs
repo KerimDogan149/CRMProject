@@ -31,13 +31,42 @@ namespace CRMProject.Controllers
             _activityLogRepository = activityLogRepository;
         }
 
-        public IActionResult Calendar()
+        public async Task<IActionResult> Calendar()
         {
+            var activeTruckIds = await _terminRepository.GetQueryable()
+                .Where(t => t.SalesmanTruckId.HasValue)
+                .Select(t => t.SalesmanTruckId.Value)
+                .Distinct()
+                .ToListAsync();
+
+            var salesmen = await _truckRepository.GetQueryable()
+                .Where(s => activeTruckIds.Contains(s.Id))
+                .OrderBy(s => s.FirstName)
+                .ToListAsync();
+            
+            var hasUnassigned = await _terminRepository.GetQueryable()
+                .AnyAsync(t => t.SalesmanTruckId == null);
+
+            var allTerminStates = await _terminRepository.GetQueryable()
+                .Include(t => t.Customer)
+                .Select(t => t.UseAccountLocation ? t.Customer.State : t.OtherState)
+                .ToListAsync();
+
+            var activeStates = allTerminStates
+                .Where(s => !string.IsNullOrWhiteSpace(s))
+                .Distinct()
+                .OrderBy(s => s)
+                .ToList();
+
+            ViewBag.Salesmen = salesmen;
+            ViewBag.HasUnassigned = hasUnassigned;
+            ViewBag.States = activeStates;
+
             return View();
         }
 
         [HttpGet]
-        public async Task<IActionResult> GetCalendarEvents(string start, string end)
+        public async Task<IActionResult> GetCalendarEvents(string start, string end, string? salesmanFilter = null, string? states = null)
         {
             try
             {
@@ -46,6 +75,27 @@ namespace CRMProject.Controllers
                     .Include(t => t.AppUser)
                     .Include(t => t.SalesmanTruck)
                     .AsQueryable();
+
+                if (!string.IsNullOrEmpty(salesmanFilter))
+                {
+                    var salesmanTokens = salesmanFilter.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(s => s.Trim()).ToList();
+                    var filterUnassigned = salesmanTokens.Contains("unassigned", StringComparer.OrdinalIgnoreCase);
+                    var salesmanIds = salesmanTokens.Where(t => int.TryParse(t, out _)).Select(int.Parse).ToList();
+
+                    query = query.Where(t => 
+                        (filterUnassigned && t.SalesmanTruckId == null) ||
+                        (t.SalesmanTruckId.HasValue && salesmanIds.Contains(t.SalesmanTruckId.Value))
+                    );
+                }
+
+                if (!string.IsNullOrEmpty(states))
+                {
+                    var stateList = states.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(s => s.Trim()).ToList();
+                    query = query.Where(t => 
+                        (t.UseAccountLocation && t.Customer != null && stateList.Contains(t.Customer.State)) ||
+                        (!t.UseAccountLocation && stateList.Contains(t.OtherState))
+                    );
+                }
 
                 if (DateTime.TryParse(start, null, System.Globalization.DateTimeStyles.RoundtripKind, out DateTime startDate) &&
                     DateTime.TryParse(end, null, System.Globalization.DateTimeStyles.RoundtripKind, out DateTime endDate))

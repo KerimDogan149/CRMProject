@@ -9,8 +9,41 @@
             <small class="text-white-50">View all scheduled appointments and visits chronologically.</small>
         </div>
         <div class="d-flex align-items-center bg-dark p-2 rounded border border-info border-opacity-25 shadow-sm">
+            <label for="salesmanFilter" class="text-info me-2 fw-bold mb-0 text-nowrap">Salesman Trucks:</label>
+            <div class="me-4" style="width: 220px;">
+                <select id="salesmanFilter" class="form-select form-select-sm text-white border-secondary fw-bold" multiple style="background-color: #0b343d; cursor: pointer;" placeholder="All">
+                    <option value="">All</option>
+                    @if (ViewBag.HasUnassigned != null && ViewBag.HasUnassigned)
+                    {
+                        <option value="unassigned">Unassigned (No Truck)</option>
+                    }
+                    @if (ViewBag.Salesmen != null)
+                    {
+                        foreach (var s in ViewBag.Salesmen)
+                        {
+                            <option value="@s.Id">@s.FirstName @s.LastName</option>
+                        }
+                    }
+                </select>
+            </div>
+
+            <label for="stateFilter" class="text-info me-2 fw-bold mb-0 text-nowrap">State:</label>
+            <div class="me-4" style="width: 250px;">
+                <select id="stateFilter" class="form-select form-select-sm text-white border-secondary fw-bold" multiple placeholder="All">
+                    @if (ViewBag.States != null)
+                    {
+                        foreach (var s in ViewBag.States)
+                        {
+                            <option value="@s">@s</option>
+                        }
+                    }
+                </select>
+            </div>
+
             <label for="weekPicker" class="text-info me-3 fw-bold mb-0 text-nowrap"><i class="bi bi-search me-1"></i>Go to Week:</label>
-            <input type="text" id="weekPicker" class="form-control form-control-sm text-white border-secondary" placeholder="Select Week..." style="background-color: #0b343d; width: 200px; cursor: pointer;">
+            <input type="text" id="weekPicker" class="form-control form-control-sm text-white border-secondary me-3" placeholder="Select Week..." style="background-color: #0b343d; width: 200px; cursor: pointer;">
+            
+            <button type="button" id="clearFiltersBtn" class="btn btn-sm btn-danger fw-bold text-nowrap d-none"><i class="bi bi-x-circle me-1"></i>Clear</button>
         </div>
     </div>
 
@@ -45,7 +78,35 @@
                     right: '' 
                 },
                 height: 'auto',
-                events: '/Termin/GetCalendarEvents',
+                events: function (fetchInfo, successCallback, failureCallback) {
+                    var salesmanEl = document.getElementById('salesmanFilter');
+                    var salesmanFilter = salesmanEl.tomselect ? salesmanEl.tomselect.getValue() : [];
+                    var stateFilter = document.getElementById('stateFilter').tomselect ? document.getElementById('stateFilter').tomselect.getValue() : [];
+                    
+                    var url = '/Termin/GetCalendarEvents?start=' + fetchInfo.startStr + '&end=' + fetchInfo.endStr;
+                    
+                    if (salesmanFilter && salesmanFilter.length > 0) {
+                        // If it's an array, join it. If not, just use it (fallback)
+                        var sVals = Array.isArray(salesmanFilter) ? salesmanFilter.join(',') : salesmanFilter;
+                        url += '&salesmanFilter=' + encodeURIComponent(sVals);
+                    }
+                    if (stateFilter && stateFilter.length > 0) {
+                        url += '&states=' + encodeURIComponent(stateFilter.join(','));
+                    }
+
+                    fetch(url)
+                        .then(response => {
+                            if (!response.ok) throw new Error('Network error');
+                            return response.json();
+                        })
+                        .then(data => {
+                            successCallback(data);
+                        })
+                        .catch(error => {
+                            console.error('Error fetching calendar events:', error);
+                            failureCallback(error);
+                        });
+                },
                 dayHeaderContent: function(args) {
                     if (args.isToday) {
                         return { html: `<div>${args.text} <span class="badge bg-info text-dark ms-1" style="font-size:0.7rem; vertical-align:middle;">Today</span></div>` };
@@ -69,7 +130,8 @@
                     else if (result === "No Sale" || result.indexOf("Cancelled") !== -1) { resColor = "#dc3545"; resTextClass = "text-white"; icon = "bi-x-circle-fill"; }
                     
                     var html = `<div class="p-1 w-100 h-100 d-flex flex-column" style="line-height:1.4; overflow:hidden;">
-                        <div class="fw-bold text-truncate" style="font-size:0.85rem; color:#0dcaf0;"><i class="bi bi-truck me-1"></i>${salesman}</div>
+                        <div class="fw-bold text-truncate mb-1" style="font-size:0.85rem; color:#0dcaf0;"><i class="bi bi-truck me-1"></i>${salesman}</div>
+                        <div class="fw-bold text-truncate mb-1" style="font-size:0.85rem; color:#22d3ee;" title="${customerName}"><i class="bi bi-person-circle me-1"></i>${customerName}</div>
                         <div class="text-truncate mt-1" style="opacity:0.85; font-size:0.75rem;"><i class="bi bi-geo-alt-fill me-1"></i>${cityStateZip}</div>
                         <div class="text-truncate mt-1 mb-1" style="font-size:0.85rem; font-weight:bold; color: #f8fafc;"><i class="bi bi-clock me-1"></i>${timeText}</div>
                         <div class="mt-auto mb-1 text-truncate" style="font-size:0.7rem;">
@@ -108,7 +170,73 @@
             
             calendar.render();
 
-            // Hafta Seçici (Flatpickr - Custom English Week Picker) Entegrasyonu
+            // Function to toggle Clear button visibility
+            function updateClearButtonVisibility() {
+                var salesmanVal = document.getElementById('salesmanFilter').value;
+                var stateVal = tsInstance ? tsInstance.getValue() : [];
+                var clearBtn = document.getElementById('clearFiltersBtn');
+                
+                if (clearBtn) {
+                    if (salesmanVal || (stateVal && stateVal.length > 0)) {
+                        clearBtn.classList.remove('d-none');
+                    } else {
+                        clearBtn.classList.add('d-none');
+                    }
+                }
+            }
+
+            // Initialize TomSelect for salesmanFilter (looks multi, acts multi)
+            var tsSalesmanInstance = new TomSelect('#salesmanFilter', {
+                plugins: ['remove_button'],
+                create: false,
+                maxOptions: null,
+                placeholder: "All",
+                onItemAdd: function() {
+                    this.setTextboxValue('');
+                    this.refreshOptions();
+                },
+                onChange: function(value) {
+                    this.setTextboxValue('');
+                    updateClearButtonVisibility();
+                    calendar.refetchEvents();
+                }
+            });
+
+            // Initialize TomSelect for stateFilter (multi select)
+            var tsInstance = new TomSelect('#stateFilter', {
+                plugins: ['remove_button'],
+                create: false,
+                maxOptions: null,
+                placeholder: "All",
+                onItemAdd: function() {
+                    this.setTextboxValue('');
+                    this.refreshOptions();
+                },
+                onChange: function(value) {
+                    this.setTextboxValue('');
+                    updateClearButtonVisibility();
+                    calendar.refetchEvents();
+                }
+            });
+
+            // Clear Filters Logic
+            var clearBtn = document.getElementById('clearFiltersBtn');
+            if (clearBtn) {
+                clearBtn.addEventListener('click', function() {
+                    if (tsSalesmanInstance) {
+                        tsSalesmanInstance.clear(true);
+                    }
+                    if (tsInstance) {
+                        tsInstance.clear(true); // true prevents firing onChange to avoid double fetch
+                    }
+                    updateClearButtonVisibility();
+                    calendar.refetchEvents();
+                });
+            }
+
+            updateClearButtonVisibility(); // Set initial state
+
+            // "Go to Week" logic (Flatpickr integration)
             var weekPickerEl = document.getElementById('weekPicker');
             if (weekPickerEl) {
                 fpInstance = flatpickr(weekPickerEl, {
@@ -248,5 +376,16 @@
             background-color: rgba(13, 202, 240, 0.1) !important;
         }
 
+        /* Hide TomSelect placeholder when items are selected */
+        .ts-wrapper.has-items .ts-control input::placeholder {
+            color: transparent !important;
+            opacity: 0 !important;
+        }
+
+        /* Limit TomSelect dropdown list to approx 5 items with a scrollbar */
+        .ts-dropdown .ts-dropdown-content {
+            max-height: 155px !important; /* Forces scrollbar for >5 items */
+            overflow-y: auto !important;
+        }
     </style>
 }
