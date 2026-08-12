@@ -150,6 +150,9 @@ namespace CRMProject.Controllers
         [ResponseCache(Location = ResponseCacheLocation.None, NoStore = true)]
         public async Task<IActionResult> Index(int page = 1, [FromQuery] List<string> stateFilter = null, string levelFilter = "", string zipGroupFilter = "", string zipCodeFilter = "", DateTime? trVisitStart = null, DateTime? trVisitEnd = null, int? idFilter = null, string phoneFilter = "", string snoozeFilter = "All", string passedByFilter = "", string sortBy = "Default", string duplicateFilter = "All")
         {
+            // Her Index sayfasına dönüldüğünde navigasyon önbelleğini (cache) sıfırla
+            _cache.Set("CustomerCacheVersion", Guid.NewGuid().ToString(), TimeSpan.FromDays(1));
+
             int pageSize = 25;
             
             if (!_cache.TryGetValue("CustomerStates", out List<string> states))
@@ -331,7 +334,11 @@ namespace CRMProject.Controllers
                 else
                 {
                     var sqlQueryStr = query.ToQueryString();
-                    string cacheKey = "CustomerIds_" + BitConverter.ToString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(sqlQueryStr)));
+                    string cacheVersion = _cache.GetOrCreate("CustomerCacheVersion", entry => {
+                        entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromDays(1);
+                        return Guid.NewGuid().ToString();
+                    });
+                    string cacheKey = "CustomerIds_" + BitConverter.ToString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(sqlQueryStr))) + "_" + cacheVersion;
 
                     if (!_cache.TryGetValue(cacheKey, out List<int> allIds))
                     {

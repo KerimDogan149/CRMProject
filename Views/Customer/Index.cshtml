@@ -113,7 +113,7 @@
                     <option value="">All</option>
                     @{
                         var selectedLevel = (string)ViewBag.LevelFilter ?? "";
-                        var allLevels = new List<string> { "Normal", "NNFF", "Sold", "Trash" };
+                        var allLevels = new List<string> { "Normal", "NNFF", "Sold", "NNF", "Trash" };
                         foreach (var lvl in allLevels)
                         {
                             if (string.Equals(selectedLevel, lvl, StringComparison.OrdinalIgnoreCase) || (lvl == "Sold" && selectedLevel == "SOLD"))
@@ -276,6 +276,8 @@
                     <td>
                         @if(item.Level == "NNFF") {
                             <span class="badge bg-danger text-white badge-fixed">NNFF</span>
+                        } else if (item.Level == "NNF") {
+                            <span class="badge text-white badge-fixed" style="background-color: #ec4899; box-shadow: 0 0 8px rgba(236,72,153,0.4);">NNF</span>
                         } else if(item.Level == "SOLD" || item.Level == "Sold") {
                             <span class="badge text-white badge-fixed" style="background-color: #10b981; box-shadow: 0 0 8px rgba(16,185,129,0.4);">Sold</span>
                         } else if(item.Level == "HOT") {
