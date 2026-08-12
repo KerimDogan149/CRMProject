@@ -4,25 +4,54 @@
     var currentUserId = ViewBag.CurrentUserId as string;
     int currentPage = ViewBag.CurrentPage ?? 1;
     int totalPages = ViewBag.TotalPages ?? 1;
+    int totalCount = ViewBag.TotalCount ?? 0;
     var currentUrl = Context.Request.Path + Context.Request.QueryString;
 }
 
 <div class="mt-4 mb-5">
     <div class="d-flex justify-content-between align-items-center mb-4">
-        <h2 class="text-white"><i class="bi bi-calendar-check me-2 text-info"></i> Reminders</h2>
+        <div>
+            <h2 class="text-white mb-0"><i class="bi bi-calendar-check me-2 text-info"></i> Reminders</h2>
+            <small class="text-info">There are <strong>@totalCount</strong> reminders in the system.</small>
+        </div>
     </div>
 
     <!-- Filtreleme Alanı -->
     <div class="card shadow-sm mb-4" style="background-color: #0b343d;">
         <div class="card-body">
             <form method="get" asp-action="Index" class="row g-3 align-items-end">
-                <div class="col-md-3">
+                <div class="col-md-2">
                     <label class="form-label text-info fw-bold">Start Date</label>
                     <input type="date" name="startDate" class="form-control" value="@ViewBag.StartDate" />
                 </div>
-                <div class="col-md-3">
+                <div class="col-md-2">
                     <label class="form-label text-info fw-bold">End Date</label>
                     <input type="date" name="endDate" class="form-control" value="@ViewBag.EndDate" />
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label text-info fw-bold">State</label>
+                    <select id="stateFilter" name="stateFilter" class="form-select" multiple>
+                        <option value="">All</option>
+                        @if (ViewBag.AvailableStates != null)
+                        {
+                            var selectedStates = new List<string>();
+                            if (!string.IsNullOrEmpty((string)ViewBag.StateFilter))
+                            {
+                                selectedStates = ((string)ViewBag.StateFilter).Split(',').ToList();
+                            }
+                            foreach (var state in (List<string>)ViewBag.AvailableStates)
+                            {
+                                if (selectedStates.Contains(state))
+                                {
+                                    <option value="@state" selected>@state</option>
+                                }
+                                else
+                                {
+                                    <option value="@state">@state</option>
+                                }
+                            }
+                        }
+                    </select>
                 </div>
                 <div class="col-md-3">
                     <div class="d-flex flex-column justify-content-end h-100 pb-1">
@@ -39,6 +68,7 @@
                 <div class="col-md-3 text-end d-flex align-items-end justify-content-end gap-2">
                     @if (!string.IsNullOrEmpty((string)ViewBag.StartDate) || 
                          !string.IsNullOrEmpty((string)ViewBag.EndDate) || 
+                         !string.IsNullOrEmpty((string)ViewBag.StateFilter) || 
                          ((bool?)ViewBag.MyRemindersOnly) == true || 
                          ((bool?)ViewBag.ShowCompleted) == true)
                     {
@@ -63,10 +93,11 @@
                 <input type="hidden" name="endDate" value="@ViewBag.EndDate" />
                 <input type="hidden" name="myRemindersOnly" value="@(ViewBag.MyRemindersOnly.ToString().ToLower())" />
                 <input type="hidden" name="showCompleted" value="@(ViewBag.ShowCompleted.ToString().ToLower())" />
+                <input type="hidden" name="stateFilter" value="@ViewBag.StateFilter" />
                 
                 @if(currentPage > 1)
                 {
-                    <a asp-action="Index" asp-route-page="@(currentPage - 1)" asp-route-startDate="@ViewBag.StartDate" asp-route-endDate="@ViewBag.EndDate" asp-route-myRemindersOnly="@ViewBag.MyRemindersOnly" asp-route-showCompleted="@ViewBag.ShowCompleted" class="btn btn-sm btn-info text-dark rounded-0 px-3 fw-bold" title="Previous Page">
+                    <a asp-action="Index" asp-route-page="@(currentPage - 1)" asp-route-startDate="@ViewBag.StartDate" asp-route-endDate="@ViewBag.EndDate" asp-route-stateFilter="@ViewBag.StateFilter" asp-route-myRemindersOnly="@ViewBag.MyRemindersOnly" asp-route-showCompleted="@ViewBag.ShowCompleted" class="btn btn-sm btn-info text-dark rounded-0 px-3 fw-bold" title="Previous Page">
                         <i class="bi bi-chevron-left"></i>
                     </a>
                 }
@@ -84,7 +115,7 @@
 
                 @if(currentPage < totalPages)
                 {
-                    <a asp-action="Index" asp-route-page="@(currentPage + 1)" asp-route-startDate="@ViewBag.StartDate" asp-route-endDate="@ViewBag.EndDate" asp-route-myRemindersOnly="@ViewBag.MyRemindersOnly" asp-route-showCompleted="@ViewBag.ShowCompleted" class="btn btn-sm btn-info text-dark rounded-0 px-3 fw-bold" title="Next Page">
+                    <a asp-action="Index" asp-route-page="@(currentPage + 1)" asp-route-startDate="@ViewBag.StartDate" asp-route-endDate="@ViewBag.EndDate" asp-route-stateFilter="@ViewBag.StateFilter" asp-route-myRemindersOnly="@ViewBag.MyRemindersOnly" asp-route-showCompleted="@ViewBag.ShowCompleted" class="btn btn-sm btn-info text-dark rounded-0 px-3 fw-bold" title="Next Page">
                         <i class="bi bi-chevron-right"></i>
                     </a>
                 }
@@ -107,6 +138,7 @@
                         <th>Date</th>
                         <th>Time</th>
                         <th>Customer</th>
+                        <th>State</th>
                         <th>Created By</th>
                         <th>Status</th>
                         <th style="max-width: 250px;">Note</th>
@@ -140,6 +172,7 @@
                                            asp-route-remEndDate="@ViewBag.EndDate"
                                            asp-route-remMyRemindersOnly="@ViewBag.MyRemindersOnly"
                                            asp-route-remShowCompleted="@ViewBag.ShowCompleted"
+                                           asp-route-remStateFilter="@ViewBag.StateFilter"
                                            asp-route-clearCache="true"
                                            class="btn btn-outline-info btn-sm text-white rounded-pill px-3 py-1 fw-bold shadow-sm d-inline-flex align-items-center"
                                            style="border-color: rgba(13, 202, 240, 0.4); background-color: rgba(13, 202, 240, 0.1); transition: all 0.3s;"
@@ -148,6 +181,9 @@
                                             <i class="bi bi-person-circle me-2 text-info"></i> @item.Customer.FirstName @item.Customer.LastName
                                         </a>
                                     }
+                                </td>
+                                <td class="align-middle text-white text-center">
+                                    @(item.Customer != null ? (string.IsNullOrEmpty(item.Customer.State) ? "-" : item.Customer.State) : "-")
                                 </td>
                                 <td class="align-middle">
                                     @(item.AppUser != null ? item.AppUser.FirstName + " " + item.AppUser.LastName : "Unknown")
@@ -228,6 +264,19 @@
 
 @section Scripts {
     <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            new TomSelect("#stateFilter", {
+                plugins: ['remove_button'],
+                placeholder: 'All',
+                hidePlaceholder: true,
+                maxOptions: null,
+                onItemAdd: function() {
+                    this.setTextboxValue('');
+                    this.refreshOptions();
+                }
+            });
+        });
+        
         function toggleNotification(id, btnElement) {
             var icon = btnElement.querySelector('.notification-icon');
             var isCurrentlyEnabled = icon.classList.contains('bi-bell-fill');
@@ -271,6 +320,17 @@
         }
     </script>
     <style>
+        /* Limit TomSelect dropdown list to approx 5 items with a scrollbar */
+        .ts-dropdown .ts-dropdown-content {
+            max-height: 155px !important;
+            overflow-y: auto !important;
+        }
+        
+        /* Hide placeholder when items are selected */
+        .ts-control.has-items input::placeholder {
+            color: transparent !important;
+        }
+
         /* Tablo satır çizgilerini Aurora konseptine uygun belirginleştirme */
         .table-dark tbody td {
             border-bottom: 1px solid rgba(13, 202, 240, 0.8) !important;

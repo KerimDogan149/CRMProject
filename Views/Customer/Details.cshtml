@@ -169,6 +169,7 @@
                     <a asp-controller="Reminder" asp-action="Index" asp-route-page="@ViewBag.CurrentPage"
                        asp-route-startDate="@ViewBag.RemStartDate" asp-route-endDate="@ViewBag.RemEndDate" 
                        asp-route-myRemindersOnly="@ViewBag.RemMyRemindersOnly" asp-route-showCompleted="@ViewBag.RemShowCompleted"
+                       asp-route-stateFilter="@ViewBag.RemStateFilter"
                        class="btn btn-sm btn-info text-dark ms-2 shadow-sm fw-bold"><i class="bi bi-arrow-left me-2"></i>Back to Reminders</a>
                 }
                 else
@@ -193,6 +194,7 @@
                    asp-route-source="@ViewBag.Source" asp-route-activeReminderId="@ViewBag.PrevReminderId"
                    asp-route-remStartDate="@ViewBag.RemStartDate" asp-route-remEndDate="@ViewBag.RemEndDate" 
                    asp-route-remMyRemindersOnly="@ViewBag.RemMyRemindersOnly" asp-route-remShowCompleted="@ViewBag.RemShowCompleted"
+                   asp-route-remStateFilter="@ViewBag.RemStateFilter"
                    asp-route-stateFilter="@ViewBag.StateFilter" asp-route-levelFilter="@ViewBag.LevelFilter" 
                    asp-route-zipGroupFilter="@ViewBag.ZipGroupFilter" asp-route-zipCodeFilter="@ViewBag.ZipCodeFilter" 
                    asp-route-trVisitStart="@ViewBag.TrVisitStart" asp-route-trVisitEnd="@ViewBag.TrVisitEnd" 
@@ -219,6 +221,7 @@
                    asp-route-source="@ViewBag.Source" asp-route-activeReminderId="@ViewBag.NextReminderId"
                    asp-route-remStartDate="@ViewBag.RemStartDate" asp-route-remEndDate="@ViewBag.RemEndDate" 
                    asp-route-remMyRemindersOnly="@ViewBag.RemMyRemindersOnly" asp-route-remShowCompleted="@ViewBag.RemShowCompleted"
+                   asp-route-remStateFilter="@ViewBag.RemStateFilter"
                    asp-route-stateFilter="@ViewBag.StateFilter" asp-route-levelFilter="@ViewBag.LevelFilter" 
                    asp-route-zipGroupFilter="@ViewBag.ZipGroupFilter" asp-route-zipCodeFilter="@ViewBag.ZipCodeFilter" 
                    asp-route-trVisitStart="@ViewBag.TrVisitStart" asp-route-trVisitEnd="@ViewBag.TrVisitEnd" 

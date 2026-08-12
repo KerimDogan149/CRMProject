@@ -235,7 +235,7 @@ namespace CRMProject.Controllers
             return View(pagedCustomers);
         }
 
-        public async Task<IActionResult> Details(int id, string source = "", int? activeReminderId = null, DateTime? remStartDate = null, DateTime? remEndDate = null, bool remMyRemindersOnly = false, bool remShowCompleted = false, [FromQuery] List<string> stateFilter = null, string levelFilter = "", string zipGroupFilter = "", string zipCodeFilter = "", DateTime? trVisitStart = null, DateTime? trVisitEnd = null, int? idFilter = null, string phoneFilter = "", string snoozeFilter = "All", string passedByFilter = "", string sortBy = "Default", string duplicateFilter = "All", bool clearCache = false)
+        public async Task<IActionResult> Details(int id, string source = "", int? activeReminderId = null, DateTime? remStartDate = null, DateTime? remEndDate = null, bool remMyRemindersOnly = false, bool remShowCompleted = false, string remStateFilter = "", [FromQuery] List<string> stateFilter = null, string levelFilter = "", string zipGroupFilter = "", string zipCodeFilter = "", DateTime? trVisitStart = null, DateTime? trVisitEnd = null, int? idFilter = null, string phoneFilter = "", string snoozeFilter = "All", string passedByFilter = "", string sortBy = "Default", string duplicateFilter = "All", bool clearCache = false)
         {
             var customer = await _customerRepository.GetFirstOrDefaultAsync(c => c.Id == id, "Notes.AppUser,Reminders.AppUser,Termins.AppUser,Termins.SalesmanTruck");
             if (customer == null)
@@ -273,7 +273,7 @@ namespace CRMProject.Controllers
 
             if (source == "reminders" && activeReminderId.HasValue)
             {
-                string cacheKey = $"RemindersNav_{userId}_{remShowCompleted}_{remMyRemindersOnly}_{remStartDate?.Ticks}_{remEndDate?.Ticks}";
+                string cacheKey = $"RemindersNav_{userId}_{remShowCompleted}_{remMyRemindersOnly}_{remStartDate?.Ticks}_{remEndDate?.Ticks}_{remStateFilter}";
                 
                 if (clearCache)
                 {
@@ -288,6 +288,15 @@ namespace CRMProject.Controllers
                     if (remMyRemindersOnly) query = query.Where(r => r.AppUserId == userId);
                     if (remStartDate.HasValue) query = query.Where(r => r.CallDate >= remStartDate.Value.Date);
                     if (remEndDate.HasValue) query = query.Where(r => r.CallDate <= remEndDate.Value.Date);
+
+                    if (!string.IsNullOrEmpty(remStateFilter))
+                    {
+                        var stateList = remStateFilter.Split(',').Select(s => s.Trim()).Where(s => !string.IsNullOrEmpty(s)).ToList();
+                        if (stateList.Any())
+                        {
+                            query = query.Where(r => r.Customer != null && stateList.Contains(r.Customer.State));
+                        }
+                    }
 
                     var remindersList = await query.Select(r => new { r.Id, r.CustomerId, r.CallDate, r.CallTime }).ToListAsync();
                     var reminders = remindersList.OrderBy(r => r.CallDate).ThenBy(r => r.CallTime).ToList();
@@ -372,6 +381,7 @@ namespace CRMProject.Controllers
             ViewBag.RemEndDate = remEndDate?.ToString("yyyy-MM-dd");
             ViewBag.RemMyRemindersOnly = remMyRemindersOnly;
             ViewBag.RemShowCompleted = remShowCompleted;
+            ViewBag.RemStateFilter = remStateFilter;
             
             ViewBag.StateFilter = string.Join(",", selectedStatesList);
             ViewBag.LevelFilter = levelFilter;

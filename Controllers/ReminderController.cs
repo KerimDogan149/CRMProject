@@ -25,7 +25,7 @@ namespace CRMProject.Controllers
         }
 
         [HttpGet]
-        public async Task<IActionResult> Index(DateTime? startDate, DateTime? endDate, bool myRemindersOnly = false, bool showCompleted = false, int page = 1)
+        public async Task<IActionResult> Index(DateTime? startDate, DateTime? endDate, [FromQuery] List<string> stateFilter = null, bool myRemindersOnly = false, bool showCompleted = false, int page = 1)
         {
             var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
             
@@ -46,6 +46,25 @@ namespace CRMProject.Controllers
             if (endDate.HasValue)
                 query = query.Where(r => r.CallDate <= endDate.Value.Date);
 
+            // Dynamically get states from the currently filtered reminders
+            var availableStates = await query
+                .Where(r => r.Customer != null && !string.IsNullOrEmpty(r.Customer.State))
+                .Select(r => r.Customer.State!)
+                .Distinct()
+                .OrderBy(s => s)
+                .ToListAsync();
+
+            var selectedStatesList = new List<string>();
+            if (stateFilter != null && stateFilter.Any())
+            {
+                selectedStatesList = stateFilter.Where(s => !string.IsNullOrEmpty(s)).SelectMany(s => s.Split(',')).Select(s => s.Trim()).Where(s => !string.IsNullOrEmpty(s)).ToList();
+            }
+
+            if (selectedStatesList.Any())
+            {
+                query = query.Where(r => r.Customer != null && selectedStatesList.Contains(r.Customer.State));
+            }
+
             var remindersList = await query.ToListAsync();
             var reminders = remindersList.OrderBy(r => r.CallDate).ThenBy(r => r.CallTime).ToList();
             
@@ -57,6 +76,8 @@ namespace CRMProject.Controllers
             ViewBag.EndDate = endDate?.ToString("yyyy-MM-dd");
             ViewBag.MyRemindersOnly = myRemindersOnly;
             ViewBag.ShowCompleted = showCompleted;
+            ViewBag.AvailableStates = availableStates;
+            ViewBag.StateFilter = string.Join(",", selectedStatesList);
             ViewBag.CurrentUserId = userId;
             ViewBag.TotalCount = totalCount;
             ViewBag.CurrentPage = page;
