@@ -208,12 +208,47 @@
                 <div class="btn btn-sm btn-secondary rounded-0 d-flex justify-content-center align-items-center opacity-25" style="width: 32px; height: 32px;"><i class="bi bi-chevron-left"></i></div>
             }
             
-            <form id="quickSearchForm" class="d-flex m-0 px-3 align-items-center" onsubmit="event.preventDefault(); window.location.href='/Customer/Details/' + document.getElementById('quickSearchId').value;">
-                <span class="text-info fw-bold me-2 small">ID:</span>
-                <input type="number" id="quickSearchId" class="form-control form-control-sm text-center fw-bold border-0 bg-transparent shadow-none p-0" 
-                       style="width: 50px; font-size: 1.1rem; color: #fff !important;" value="@Model.Id" title="Type ID and press Enter" required>
-                <button type="submit" class="d-none">Git</button>
-            </form>
+            <div class="d-flex m-0 px-3 align-items-center">
+                <form id="quickSearchForm" class="d-flex m-0 align-items-center" onsubmit="event.preventDefault(); window.location.href='/Customer/Details/' + document.getElementById('quickSearchId').value;">
+                    <span class="text-info fw-bold me-2" style="font-size: 1.1rem;">ID:</span>
+                    <input type="number" id="quickSearchId" class="form-control form-control-sm text-center fw-bold border-0 bg-transparent shadow-none p-0" 
+                           style="width: 85px; font-size: 1.2rem; color: #fff !important;" value="@Model.Id" title="Type ID and press Enter" required>
+                    <button type="submit" class="d-none">Git</button>
+                </form>
+
+                @if (ViewBag.TotalFilteredCount != null && ViewBag.CurrentPosition != null && ViewBag.TotalFilteredCount > 0 && ViewBag.CurrentPosition > 0)
+                {
+                    <div class="vr mx-3 text-white-50 opacity-50"></div>
+                    <form method="get" asp-action="JumpToPosition" class="d-flex align-items-center m-0 p-0">
+                        <input type="hidden" name="source" value="@ViewBag.Source" />
+                        <input type="hidden" name="activeReminderId" value="@ViewBag.ActiveReminderId" />
+                        <input type="hidden" name="remStartDate" value="@ViewBag.RemStartDate" />
+                        <input type="hidden" name="remEndDate" value="@ViewBag.RemEndDate" />
+                        <input type="hidden" name="remMyRemindersOnly" value="@(ViewBag.RemMyRemindersOnly == true ? "true" : "false")" />
+                        <input type="hidden" name="remShowCompleted" value="@(ViewBag.RemShowCompleted == true ? "true" : "false")" />
+                        <input type="hidden" name="remStateFilter" value="@ViewBag.RemStateFilter" />
+                        <input type="hidden" name="stateFilter" value="@ViewBag.StateFilter" />
+                        <input type="hidden" name="levelFilter" value="@ViewBag.LevelFilter" />
+                        <input type="hidden" name="zipGroupFilter" value="@ViewBag.ZipGroupFilter" />
+                        <input type="hidden" name="zipCodeFilter" value="@ViewBag.ZipCodeFilter" />
+                        <input type="hidden" name="trVisitStart" value="@ViewBag.TrVisitStart" />
+                        <input type="hidden" name="trVisitEnd" value="@ViewBag.TrVisitEnd" />
+                        <input type="hidden" name="idFilter" value="@ViewBag.IdFilter" />
+                        <input type="hidden" name="phoneFilter" value="@ViewBag.PhoneFilter" />
+                        <input type="hidden" name="snoozeFilter" value="@ViewBag.SnoozeFilter" />
+                        <input type="hidden" name="passedByFilter" value="@ViewBag.PassedByFilter" />
+                        <input type="hidden" name="sortBy" value="@ViewBag.SortBy" />
+                        <input type="hidden" name="duplicateFilter" value="@ViewBag.DuplicateFilter" />
+
+                        <span class="text-info fw-bold me-2" style="font-size: 1.1rem;">Row:</span>
+                        <span class="text-white-50 fw-bold" style="font-size: 1.2rem;">(</span>
+                        <input type="number" name="position" class="form-control form-control-sm text-center fw-bold border-0 bg-transparent shadow-none p-0 mx-1" 
+                               style="width: 85px; font-size: 1.2rem; color: #fff !important;" value="@ViewBag.CurrentPosition" title="Type Position and press Enter" required>
+                        <span class="text-white-50 fw-bold" style="font-size: 1.2rem;">/ @ViewBag.TotalFilteredCount)</span>
+                        <button type="submit" class="d-none">Git</button>
+                    </form>
+                }
+            </div>
 
             @if (ViewBag.NextId != null)
             {

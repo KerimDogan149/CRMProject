@@ -264,6 +264,8 @@ namespace CRMProject.Controllers
             int? nextReminderId = null;
             int computedPage = 1;
             int pageSize = 25;
+            int currentPosition = 0;
+            int totalFilteredCount = 0;
 
             var selectedStatesList = new List<string>();
             if (stateFilter != null && stateFilter.Any())
@@ -307,9 +309,11 @@ namespace CRMProject.Controllers
                     _cache.Set(cacheKey, cachedReminders, cacheEntryOptions);
                 }
 
+                totalFilteredCount = cachedReminders.Count;
                 var currentIndex = cachedReminders.FindIndex(r => r[0] == id);
                 if (currentIndex >= 0)
                 {
+                    currentPosition = currentIndex + 1;
                     if (currentIndex > 0)
                     {
                         prevId = cachedReminders[currentIndex - 1][0];
@@ -332,9 +336,12 @@ namespace CRMProject.Controllers
                 {
                     var allCustomers = await query.ToListAsync();
                     allCustomers = ApplyInMemoryFilters(allCustomers, duplicateFilter);
+                    
+                    totalFilteredCount = allCustomers.Count;
                     var currentIndex = allCustomers.FindIndex(c => c.Id == id);
                     if (currentIndex >= 0)
                     {
+                        currentPosition = currentIndex + 1;
                         if (currentIndex > 0) prevId = allCustomers[currentIndex - 1].Id;
                         if (currentIndex < allCustomers.Count - 1) nextId = allCustomers[currentIndex + 1].Id;
                         computedPage = (currentIndex / pageSize) + 1;
@@ -355,9 +362,11 @@ namespace CRMProject.Controllers
                         _cache.Set(cacheKey, allIds, TimeSpan.FromMinutes(15));
                     }
                     
+                    totalFilteredCount = allIds.Count;
                     var currentIndex = allIds.IndexOf(id);
                     if (currentIndex >= 0)
                     {
+                        currentPosition = currentIndex + 1;
                         if (currentIndex > 0) prevId = allIds[currentIndex - 1];
                         if (currentIndex < allIds.Count - 1) nextId = allIds[currentIndex + 1];
                         computedPage = (currentIndex / pageSize) + 1;
@@ -392,11 +401,13 @@ namespace CRMProject.Controllers
             ViewBag.IdFilter = idFilter;
             ViewBag.PhoneFilter = phoneFilter;
             ViewBag.SnoozeFilter = snoozeFilter;
-            ViewBag.PassedByFilter = passedByFilter;
+                ViewBag.PassedByFilter = passedByFilter;
             ViewBag.SortBy = sortBy;
             ViewBag.DuplicateFilter = duplicateFilter;
 
             ViewBag.CurrentPage = computedPage;
+            ViewBag.CurrentPosition = currentPosition;
+            ViewBag.TotalFilteredCount = totalFilteredCount;
 
             var duplicates = new List<Customer>();
             var customerPhones = new[] { customer.HomePhone, customer.CellPhone, customer.Phone2, customer.Phone3, customer.Phone4 }
@@ -419,6 +430,93 @@ namespace CRMProject.Controllers
             ViewBag.Duplicates = duplicates;
 
             return View(customer);
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> JumpToPosition(int position, string source = "", int? activeReminderId = null, DateTime? remStartDate = null, DateTime? remEndDate = null, bool remMyRemindersOnly = false, bool remShowCompleted = false, string remStateFilter = "", [FromQuery] List<string> stateFilter = null, string levelFilter = "", string zipGroupFilter = "", string zipCodeFilter = "", DateTime? trVisitStart = null, DateTime? trVisitEnd = null, int? idFilter = null, string phoneFilter = "", string snoozeFilter = "All", string passedByFilter = "", string sortBy = "Default", string duplicateFilter = "All")
+        {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            int targetId = 0;
+            int? targetReminderId = null;
+
+            var selectedStatesList = new List<string>();
+            if (stateFilter != null && stateFilter.Any())
+            {
+                selectedStatesList = stateFilter.Where(s => !string.IsNullOrEmpty(s)).SelectMany(s => s.Split(',')).Select(s => s.Trim()).Where(s => !string.IsNullOrEmpty(s)).ToList();
+            }
+
+            if (source == "reminders" && activeReminderId.HasValue)
+            {
+                string cacheKey = $"RemindersNav_{userId}_{remShowCompleted}_{remMyRemindersOnly}_{remStartDate?.Ticks}_{remEndDate?.Ticks}_{remStateFilter}";
+                if (_cache.TryGetValue(cacheKey, out List<int[]> cachedReminders))
+                {
+                    if (position > 0 && position <= cachedReminders.Count)
+                    {
+                        targetId = cachedReminders[position - 1][0];
+                        targetReminderId = cachedReminders[position - 1][1];
+                    }
+                }
+            }
+            else
+            {
+                var filterResult = ApplyCustomerFilters(selectedStatesList, levelFilter, zipGroupFilter, zipCodeFilter, trVisitStart, trVisitEnd, idFilter, phoneFilter, snoozeFilter, passedByFilter, sortBy, duplicateFilter);
+                var query = filterResult.Query;
+                
+                if (filterResult.RequiresInMemory)
+                {
+                    var allCustomers = await query.ToListAsync();
+                    allCustomers = ApplyInMemoryFilters(allCustomers, duplicateFilter);
+                    if (position > 0 && position <= allCustomers.Count)
+                    {
+                        targetId = allCustomers[position - 1].Id;
+                    }
+                }
+                else
+                {
+                    var sqlQueryStr = query.ToQueryString();
+                    string cacheVersion = _cache.GetOrCreate("CustomerCacheVersion", entry => {
+                        entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromDays(1);
+                        return Guid.NewGuid().ToString();
+                    });
+                    string cacheKey = "CustomerIds_" + BitConverter.ToString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(sqlQueryStr))) + "_" + cacheVersion;
+
+                    if (_cache.TryGetValue(cacheKey, out List<int> allIds))
+                    {
+                        if (position > 0 && position <= allIds.Count)
+                        {
+                            targetId = allIds[position - 1];
+                        }
+                    }
+                    else
+                    {
+                        allIds = await query.Select(c => c.Id).ToListAsync();
+                        if (position > 0 && position <= allIds.Count)
+                        {
+                            targetId = allIds[position - 1];
+                        }
+                    }
+                }
+            }
+
+            if (targetId > 0)
+            {
+                var qb = new Microsoft.AspNetCore.Http.Extensions.QueryBuilder();
+                foreach (var item in Request.Query)
+                {
+                    if (item.Key != "position" && item.Key != "activeReminderId")
+                    {
+                        qb.Add(item.Key, item.Value.ToString());
+                    }
+                }
+
+                if (targetReminderId.HasValue)
+                {
+                    qb.Add("activeReminderId", targetReminderId.Value.ToString());
+                }
+                return Redirect($"/Customer/Details/{targetId}{qb.ToQueryString()}");
+            }
+
+            return RedirectToAction("Index");
         }
 
         [HttpGet]
