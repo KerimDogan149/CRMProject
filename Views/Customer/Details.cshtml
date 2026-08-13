@@ -309,8 +309,8 @@
                         style="font-size: 0.75rem; padding: 2px 0;" data-level="NNFF" data-customer-id="@Model.Id">NNFF</button>
                 <button type="button" class="btn px-3 fw-bold level-toggle-btn @(Model.Level == "SOLD" || Model.Level == "Sold" ? "btn-vibrant-green" : "btn-outline-vibrant-green border-0")" 
                         style="font-size: 0.75rem; padding: 2px 0;" data-level="Sold" data-customer-id="@Model.Id">Sold</button>
-                <button type="button" class="btn px-3 fw-bold level-toggle-btn @(Model.Level == "NNF" ? "btn-fresh-pink" : "btn-outline-fresh-pink border-0")" 
-                        style="font-size: 0.75rem; padding: 2px 0;" data-level="NNF" data-customer-id="@Model.Id">NNF</button>
+                <button type="button" class="btn px-3 fw-bold level-toggle-btn @(Model.Level == "Enriched" ? "btn-fresh-pink" : "btn-outline-fresh-pink border-0")" 
+                        style="font-size: 0.75rem; padding: 2px 0;" data-level="Enriched" data-customer-id="@Model.Id">Enriched</button>
                 <button type="button" class="btn px-3 fw-bold level-toggle-btn @(Model.Level == "Trash" ? "btn-trash-color" : "btn-outline-trash-color border-0")" 
                         style="font-size: 0.75rem; padding: 2px 0;" data-level="Trash" data-customer-id="@Model.Id">Trash</button>
             </div>
@@ -341,7 +341,7 @@
                 <div class="info-row">
                     <div class="info-label">LEVEL</div>
                     <div class="info-value">
-                        <span id="customerLevelDisplay" class="fw-bold @(Model.Level == "NNFF" ? "text-danger" : (Model.Level == "NNF" ? "text-fresh-pink" : (Model.Level == "SOLD" || Model.Level == "Sold" ? "text-vibrant-green" : (Model.Level == "HOT" ? "text-warning" : (Model.Level == "Trash" ? "text-trash-color" : "text-info")))))">
+                        <span id="customerLevelDisplay" class="fw-bold @(Model.Level == "NNFF" ? "text-danger" : (Model.Level == "Enriched" ? "text-fresh-pink" : (Model.Level == "SOLD" || Model.Level == "Sold" ? "text-vibrant-green" : (Model.Level == "HOT" ? "text-warning" : (Model.Level == "Trash" ? "text-trash-color" : "text-info")))))">
                             @(string.IsNullOrEmpty(Model.Level) ? "Normal" : Model.Level)
                         </span>
                     </div>
@@ -856,7 +856,7 @@
                                 } else if (l === 'NNFF') {
                                     b.classList.remove('btn-danger', 'text-white');
                                     b.classList.add('btn-outline-danger', 'border-0');
-                                } else if (l === 'NNF') {
+                                } else if (l === 'Enriched') {
                                     b.classList.remove('btn-fresh-pink');
                                     b.classList.add('btn-outline-fresh-pink', 'border-0');
                                 } else if (l === 'Sold' || l === 'SOLD') {
@@ -874,7 +874,7 @@
                             } else if (newLevel === 'NNFF') {
                                 this.classList.remove('btn-outline-danger', 'border-0');
                                 this.classList.add('btn-danger', 'text-white');
-                            } else if (newLevel === 'NNF') {
+                            } else if (newLevel === 'Enriched') {
                                 this.classList.remove('btn-outline-fresh-pink', 'border-0');
                                 this.classList.add('btn-fresh-pink');
                             } else if (newLevel === 'Sold') {
@@ -892,7 +892,7 @@
                             displaySpan.className = 'fw-bold'; // reset
                             if (data.newLevel === 'NNFF') {
                                 displaySpan.classList.add('text-danger');
-                            } else if (data.newLevel === 'NNF') {
+                            } else if (data.newLevel === 'Enriched') {
                                 displaySpan.classList.add('text-fresh-pink');
                             } else if (data.newLevel === 'Sold' || data.newLevel === 'SOLD') {
                                 displaySpan.classList.add('text-vibrant-green');
